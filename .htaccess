@@ -1,0 +1,10 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<FilesMatch "^(config\.php|\.env|composer\.(json|lock))$">
+  Require all denied
+</FilesMatch>
+
+php_flag display_errors Off
+php_value session.cookie_httponly 1
+php_value session.use_strict_mode 1
