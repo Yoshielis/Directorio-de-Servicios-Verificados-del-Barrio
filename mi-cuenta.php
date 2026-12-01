@@ -92,6 +92,7 @@ $st = $pdo->prepare(
 $st->execute([$u['id']]);
 $historial = $st->fetchAll();
 ?>
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -107,75 +108,153 @@ $historial = $st->fetchAll();
 </header>
 
 <main class="cuenta">
-  <h1>Mi cuenta</h1>
 
-  <?php foreach ($mensajes as $m): ?><p class="exito"><?= htmlspecialchars($m) ?></p><?php endforeach; ?>
-  <?php foreach ($errores as $e): ?><p class="error"><?= htmlspecialchars($e) ?></p><?php endforeach; ?>
-
-  <p><?= htmlspecialchars($perfil['nombre']) ?> · <?= htmlspecialchars($perfil['email']) ?>
-     · <?= htmlspecialchars($perfil['telefono']) ?> · rol <?= htmlspecialchars($perfil['rol']) ?></p>
-
-  <section>
-    <h2>Datos básicos</h2>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
-      <input type="hidden" name="accion" value="perfil">
-      <label>Nombre <input name="nombre" value="<?= htmlspecialchars($perfil['nombre']) ?>" required></label>
-      <button class="btn">Guardar</button>
-    </form>
+  <section class="perfil-cabecera">
+    <div class="avatar" aria-hidden="true">
+      <?= htmlspecialchars(mb_strtoupper(mb_substr($perfil['nombre'], 0, 1))) ?>
+    </div>
+    <div class="perfil-datos">
+      <h1><?= htmlspecialchars($perfil['nombre']) ?></h1>
+      <p class="perfil-meta">
+        <?= htmlspecialchars($perfil['email']) ?> ·
+        <?= htmlspecialchars($perfil['telefono']) ?>
+      </p>
+      <span class="chip chip-<?= htmlspecialchars($perfil['rol']) ?>">
+        <?= htmlspecialchars(ucfirst($perfil['rol'])) ?>
+      </span>
+      <span class="perfil-desde">
+        Miembro desde <?= htmlspecialchars(date('d/m/Y', strtotime($perfil['creado_en']))) ?>
+      </span>
+    </div>
   </section>
 
-  <section>
-    <h2>Correo y teléfono</h2>
-    <?php if ($pendiente): ?>
-      <p class="aviso">Cambio pendiente de <?= htmlspecialchars($pendiente['campo']) ?> a
-        <strong><?= htmlspecialchars($pendiente['valor_nuevo']) ?></strong>. Vence en 15 minutos.</p>
-      <form method="post">
-        <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
-        <input type="hidden" name="accion" value="confirmar">
-        <label>Código de 6 dígitos <input name="codigo" inputmode="numeric" maxlength="6" required></label>
-        <button class="btn">Confirmar cambio</button>
-      </form>
-    <?php endif; ?>
-
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
-      <input type="hidden" name="accion" value="contacto">
-      <input type="hidden" name="campo" value="email">
-      <label>Nuevo correo <input type="email" name="valor" required></label>
-      <button class="btn">Cambiar correo</button>
-    </form>
-
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
-      <input type="hidden" name="accion" value="contacto">
-      <input type="hidden" name="campo" value="telefono">
-      <label>Nuevo teléfono <input name="valor" required></label>
-      <button class="btn">Cambiar teléfono</button>
-    </form>
-  </section>
-
-  <section>
-    <h2>Contraseña</h2>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
-      <input type="hidden" name="accion" value="password">
-      <label>Actual <input type="password" name="actual" required></label>
-      <label>Nueva <input type="password" name="nueva" required></label>
-      <label>Repetir nueva <input type="password" name="nueva2" required></label>
-      <button class="btn">Cambiar contraseña</button>
-    </form>
-  </section>
-
-  <section>
-    <h2>Actividad reciente</h2>
-    <ul class="historial">
-      <?php foreach ($historial as $h): ?>
-        <li><?= htmlspecialchars($h['creado_en']) ?> · <?= htmlspecialchars($h['accion']) ?>
-            <?= $h['detalle'] ? '· ' . htmlspecialchars($h['detalle']) : '' ?></li>
+  <?php if ($mensajes): ?>
+    <div class="alertas">
+      <?php foreach ($mensajes as $m): ?>
+        <p class="exito"><?= htmlspecialchars($m) ?></p>
       <?php endforeach; ?>
-    </ul>
-  </section>
+    </div>
+  <?php endif; ?>
+
+  <?php if ($errores): ?>
+    <div class="alertas">
+      <?php foreach ($errores as $campo => $e): ?>
+        <p class="error"><?= htmlspecialchars($e) ?></p>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="cuenta-grid">
+
+    <section class="tarjeta">
+      <h2>Datos básicos</h2>
+      <p class="tarjeta-nota">Es el nombre que ven los vecinos en tu perfil.</p>
+      <form method="post" class="formulario">
+        <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
+        <input type="hidden" name="accion" value="perfil">
+        <label>
+          <span>Nombre completo</span>
+          <input name="nombre" value="<?= htmlspecialchars($perfil['nombre']) ?>" required>
+        </label>
+        <button class="btn">Guardar cambios</button>
+      </form>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Contraseña</h2>
+      <p class="tarjeta-nota">Mínimo 8 caracteres. Se guarda cifrada.</p>
+      <form method="post" class="formulario">
+        <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
+        <input type="hidden" name="accion" value="password">
+        <label>
+          <span>Contraseña actual</span>
+          <input type="password" name="actual" autocomplete="current-password" required>
+        </label>
+        <label>
+          <span>Nueva contraseña</span>
+          <input type="password" name="nueva" autocomplete="new-password" required>
+        </label>
+        <label>
+          <span>Repetir nueva</span>
+          <input type="password" name="nueva2" autocomplete="new-password" required>
+        </label>
+        <button class="btn">Cambiar contraseña</button>
+      </form>
+    </section>
+
+    <section class="tarjeta tarjeta-ancha">
+      <h2>Correo y teléfono</h2>
+      <p class="tarjeta-nota">
+        Por seguridad, cada cambio se confirma con un código de 6 dígitos que vence en 15 minutos.
+      </p>
+
+      <?php if ($pendiente): ?>
+        <div class="aviso-pendiente">
+          <p>
+            Cambio pendiente de <strong><?= htmlspecialchars($pendiente['campo']) ?></strong> a
+            <strong><?= htmlspecialchars($pendiente['valor_nuevo']) ?></strong>.
+          </p>
+          <form method="post" class="formulario formulario-inline">
+            <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
+            <input type="hidden" name="accion" value="confirmar">
+            <label>
+              <span>Código recibido</span>
+              <input name="codigo" inputmode="numeric" maxlength="6" placeholder="000000"
+                     class="input-codigo" required>
+            </label>
+            <button class="btn">Confirmar cambio</button>
+          </form>
+        </div>
+      <?php endif; ?>
+
+      <div class="contacto-grid">
+        <form method="post" class="formulario">
+          <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
+          <input type="hidden" name="accion" value="contacto">
+          <input type="hidden" name="campo" value="email">
+          <label>
+            <span>Nuevo correo</span>
+            <input type="email" name="valor" placeholder="tucorreo@ejemplo.com" required>
+          </label>
+          <button class="btn secundario">Cambiar correo</button>
+        </form>
+
+        <form method="post" class="formulario">
+          <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
+          <input type="hidden" name="accion" value="contacto">
+          <input type="hidden" name="campo" value="telefono">
+          <label>
+            <span>Nuevo teléfono</span>
+            <input name="valor" placeholder="6000-0000" required>
+          </label>
+          <button class="btn secundario">Cambiar teléfono</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="tarjeta tarjeta-ancha">
+      <h2>Actividad reciente</h2>
+      <?php if (!$historial): ?>
+        <p class="vacio">Todavía no hay movimientos en tu cuenta.</p>
+      <?php else: ?>
+        <ul class="historial">
+          <?php foreach ($historial as $h): ?>
+            <li>
+              <span class="historial-punto" aria-hidden="true"></span>
+              <div>
+                <strong><?= htmlspecialchars(str_replace('_', ' ', $h['accion'])) ?></strong>
+                <?php if ($h['detalle']): ?>
+                  <span class="historial-detalle"><?= htmlspecialchars($h['detalle']) ?></span>
+                <?php endif; ?>
+                <time><?= htmlspecialchars(date('d/m/Y · H:i', strtotime($h['creado_en']))) ?></time>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+    </section>
+
+  </div>
 </main>
 </body>
 </html>

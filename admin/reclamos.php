@@ -8,6 +8,7 @@ Auth::exigirRol('admin');
 $u = Auth::usuario();
 $pdo = Database::get();
 $aviso = '';
+$error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::validarCsrf($_POST['csrf'] ?? null);
@@ -15,33 +16,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $decision = $_POST['decision'] ?? '';
     $resolucion = trim($_POST['resolucion'] ?? '');
 
-    $st = $pdo->prepare('SELECT * FROM reclamos WHERE id = ? AND estado IN ("abierto","en_revision")');
+    $st = $pdo->prepare(
+        'SELECT * FROM reclamos
+          WHERE id = ? AND estado IN ("abierto","en_revision")'
+    );
     $st->execute([$rid]);
     $r = $st->fetch();
 
-    if ($r && $resolucion !== '') {
-        $pdo->beginTransaction();
-        if ($decision === 'reembolsar') {
-            Pago::reembolsar((int) $r['orden_id'], 'Reclamo #' . $rid . ': ' . $resolucion);
-            $pdo->prepare('UPDATE reclamos SET estado = "resuelto", resolucion = ? WHERE id = ?')
-                ->execute([$resolucion, $rid]);
-        } elseif ($decision === 'liberar') {
-            Pago::liberar((int) $r['orden_id'], (int) $u['id']);
-            $pdo->prepare('UPDATE reclamos SET estado = "rechazado", resolucion = ? WHERE id = ?')
-                ->execute([$resolucion, $rid]);
-        } else {
-            $pdo->prepare('UPDATE reclamos SET estado = "en_revision", resolucion = ? WHERE id = ?')
-                ->execute([$resolucion, $rid]);
+    if (!$r) {
+        $error = 'El reclamo no existe o ya fue cerrado.';
+    } elseif ($resolucion === '') {
+        $error = 'Escribe la resolución antes de guardar.';
+    } else {
+        try {
+            $pdo->beginTransaction();
+
+            if ($decision === 'reembolsar') {
+                Pago::reembolsar((int) $r['orden_id'], 'Reclamo #' . $rid . ': ' . $resolucion);
+                $pdo->prepare('UPDATE reclamos SET estado = "resuelto", resolucion = ? WHERE id = ?')
+                    ->execute([$resolucion, $rid]);
+            } elseif ($decision === 'liberar') {
+                Pago::liberar((int) $r['orden_id'], (int) $u['id']);
+                $pdo->prepare('UPDATE reclamos SET estado = "rechazado", resolucion = ? WHERE id = ?')
+                    ->execute([$resolucion, $rid]);
+            } else {
+                $pdo->prepare('UPDATE reclamos SET estado = "en_revision", resolucion = ? WHERE id = ?')
+                    ->execute([$resolucion, $rid]);
+            }
+
+            $pdo->commit();
+            $aviso = 'Reclamo actualizado.';
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $error = 'No se pudo procesar el reclamo: ' . $e->getMessage();
         }
-        $pdo->commit();
-        $aviso = 'Reclamo actualizado.';
     }
 }
 
 $st = $pdo->query(
     'SELECT r.*, u.nombre, o.referencia, o.monto, o.estado AS estado_pago
        FROM reclamos r
-       JOIN usuarios u     ON u.id = r.usuario_id
+       JOIN usuarios u          ON u.id = r.usuario_id
        LEFT JOIN ordenes_pago o ON o.id = r.orden_id
       WHERE r.estado IN ("abierto","en_revision")
       ORDER BY r.creado_en'
@@ -61,16 +78,18 @@ $reclamos = $st->fetchAll();
 <main class="panel">
   <h1>Reclamos abiertos</h1>
   <?php if ($aviso): ?><p class="exito"><?= htmlspecialchars($aviso) ?></p><?php endif; ?>
+  <?php if ($error): ?><p class="error"><?= htmlspecialchars($error) ?></p><?php endif; ?>
 
   <?php if (!$reclamos): ?>
     <p class="vacio">No hay reclamos pendientes.</p>
   <?php else: ?>
     <?php foreach ($reclamos as $r): ?>
       <article class="reclamo">
-        <h2>Reclamo #<?= (int) $r['id'] ?> · <?= htmlspecialchars($r['nombre']) ?></h2>
-        <p>Orden <?= htmlspecialchars((string) $r['referencia']) ?> ·
-           $<?= number_format((float) $r['monto'], 2) ?> · pago <?= htmlspecialchars((string) $r['estado_pago']) ?></p>
-        <p><?= nl2br(htmlspecialchars($r['motivo'])) ?></p>
+        <h2>Reclamo #<?= (int) $r['id'] ?> · <?= htmlspecialchars((string) $r['nombre'], ENT_QUOTES, 'UTF-8') ?></h2>
+        <p>Orden <?= htmlspecialchars((string) ($r['referencia'] ?? 'sin orden'), ENT_QUOTES, 'UTF-8') ?> ·
+           $<?= number_format((float) ($r['monto'] ?? 0), 2) ?> ·
+           pago <?= htmlspecialchars((string) ($r['estado_pago'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></p>
+        <p><?= nl2br(htmlspecialchars((string) $r['motivo'], ENT_QUOTES, 'UTF-8')) ?></p>
         <form method="post">
           <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
           <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
