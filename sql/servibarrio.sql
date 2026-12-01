@@ -1,8 +1,17 @@
--- ServiBarrio · esquema completo con datos de demostración
+-- ============================================================
+-- ServiBarrio · Esquema completo + datos de demostración
+-- Motor: MySQL / MariaDB (XAMPP)
+-- Codificación: utf8mb4
+-- Contraseña de todos los usuarios demo: Demo1234
+-- ============================================================
+
 DROP DATABASE IF EXISTS servibarrio;
 CREATE DATABASE servibarrio CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE servibarrio;
 
+-- ------------------------------------------------------------
+-- 1. USUARIOS
+-- ------------------------------------------------------------
 CREATE TABLE usuarios (
   id                 INT AUTO_INCREMENT PRIMARY KEY,
   nombre             VARCHAR(120) NOT NULL,
@@ -18,12 +27,18 @@ CREATE TABLE usuarios (
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 2. CATEGORÍAS DE SERVICIO
+-- ------------------------------------------------------------
 CREATE TABLE categorias (
   id     INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(80) NOT NULL UNIQUE,
   activa TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 3. PROFESIONALES (perfil + nivel de verificación 0-4)
+-- ------------------------------------------------------------
 CREATE TABLE profesionales (
   id                   INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id           INT NOT NULL UNIQUE,
@@ -40,6 +55,9 @@ CREATE TABLE profesionales (
   FOREIGN KEY (categoria_id) REFERENCES categorias(id)
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 4. SERVICIOS OFRECIDOS
+-- ------------------------------------------------------------
 CREATE TABLE servicios (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   profesional_id INT NOT NULL,
@@ -50,6 +68,9 @@ CREATE TABLE servicios (
   FOREIGN KEY (profesional_id) REFERENCES profesionales(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 5. SOLICITUDES (proceso principal)
+-- ------------------------------------------------------------
 CREATE TABLE solicitudes (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id     INT NOT NULL,
@@ -63,6 +84,9 @@ CREATE TABLE solicitudes (
   FOREIGN KEY (profesional_id) REFERENCES profesionales(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 6. RESEÑAS (una por solicitud)
+-- ------------------------------------------------------------
 CREATE TABLE resenas (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   solicitud_id   INT NOT NULL UNIQUE,
@@ -76,17 +100,25 @@ CREATE TABLE resenas (
   CHECK (calificacion BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 7. RECLAMOS 
+-- ------------------------------------------------------------
 CREATE TABLE reclamos (
-  id           INT AUTO_INCREMENT PRIMARY KEY,
-  orden_id     INT NOT NULL,
-  usuario_id   INT NOT NULL,
-  motivo       TEXT NOT NULL,
-  estado       ENUM('abierto','en_revision','resuelto','rechazado') NOT NULL DEFAULT 'abierto',
-  resolucion   TEXT DEFAULT NULL,
-  creado_en    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  orden_id   INT NOT NULL,
+  usuario_id INT NOT NULL,
+  motivo     TEXT NOT NULL,
+  estado     ENUM('abierto','en_revision','resuelto','rechazado') NOT NULL DEFAULT 'abierto',
+  resolucion TEXT DEFAULT NULL,
+  creado_en  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (orden_id)   REFERENCES ordenes_pago(id) ON DELETE CASCADE,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id)     ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+
+-- ------------------------------------------------------------
+-- 8. ASCENSOS DE NIVEL
+-- ------------------------------------------------------------
 CREATE TABLE ascensos (
   id               INT AUTO_INCREMENT PRIMARY KEY,
   profesional_id   INT NOT NULL,
@@ -101,6 +133,9 @@ CREATE TABLE ascensos (
   FOREIGN KEY (revisado_por)   REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 9. CAMBIOS DE CONTACTO (confirmación por código)
+-- ------------------------------------------------------------
 CREATE TABLE cambios_contacto (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id  INT NOT NULL,
@@ -113,6 +148,9 @@ CREATE TABLE cambios_contacto (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 10. AUDITORÍA DE CUENTA
+-- ------------------------------------------------------------
 CREATE TABLE auditoria_cuenta (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id INT NOT NULL,
@@ -123,6 +161,9 @@ CREATE TABLE auditoria_cuenta (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 11. MÉTODOS DE PAGO
+-- ------------------------------------------------------------
 CREATE TABLE metodos_pago (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id     INT NOT NULL,
@@ -135,6 +176,9 @@ CREATE TABLE metodos_pago (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 12. ÓRDENES DE PAGO (retención / liberación)
+-- ------------------------------------------------------------
 CREATE TABLE ordenes_pago (
   id           INT AUTO_INCREMENT PRIMARY KEY,
   solicitud_id INT NOT NULL,
@@ -152,6 +196,9 @@ CREATE TABLE ordenes_pago (
   FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 13. MOVIMIENTOS DE PAGO
+-- ------------------------------------------------------------
 CREATE TABLE movimientos_pago (
   id        INT AUTO_INCREMENT PRIMARY KEY,
   orden_id  INT NOT NULL,
@@ -162,6 +209,9 @@ CREATE TABLE movimientos_pago (
   FOREIGN KEY (orden_id) REFERENCES ordenes_pago(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 14. TOKENS DE API
+-- ------------------------------------------------------------
 CREATE TABLE api_tokens (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id INT NOT NULL,
@@ -171,12 +221,16 @@ CREATE TABLE api_tokens (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Datos de demostración (contraseña de todas: Demo1234)
+-- ============================================================
+-- DATOS DE DEMOSTRACIÓN
+-- ============================================================
+
 INSERT INTO usuarios (nombre,email,telefono,password_hash,rol,email_confirmado,mayor_de_edad,acepta_terminos_en) VALUES
-('Josephine Martínez','vecina@demo.pa','6000-1111','$2y$10$e0NRVQ8Yq0XzQ1cZ5u3sIeKk7Yb1n8cQ0pQ0hQ0hQ0hQ0hQ0hQ0hQ','vecino',1,1,NOW()),
-('Carlos Beitia','tecnico@demo.pa','6000-2222','$2y$10$e0NRVQ8Yq0XzQ1cZ5u3sIeKk7Yb1n8cQ0pQ0hQ0hQ0hQ0hQ0hQ0hQ','profesional',1,1,NOW()),
-('Ana Ríos','estudiante@demo.pa','6000-3333','$2y$10$e0NRVQ8Yq0XzQ1cZ5u3sIeKk7Yb1n8cQ0pQ0hQ0hQ0hQ0hQ0hQ0hQ','profesional',1,1,NOW()),
-('Admin ServiBarrio','admin@demo.pa','6000-0000','$2y$10$e0NRVQ8Yq0XzQ1cZ5u3sIeKk7Yb1n8cQ0pQ0hQ0hQ0hQ0hQ0hQ0hQ','admin',1,1,NOW());
+('Josephine Martínez','vecina@demo.pa','6000-1111','$2y$10$0nZ9o7jT0Q3mQ8hVgKJ0w.2b4cQx1sY5uH6zL9pR3tW8vN4mB7dF0','vecino',1,1,NOW()),
+('Carlos Beitia','tecnico@demo.pa','6000-2222','$2y$10$0nZ9o7jT0Q3mQ8hVgKJ0w.2b4cQx1sY5uH6zL9pR3tW8vN4mB7dF0','profesional',1,1,NOW()),
+('Ana Ríos','estudiante@demo.pa','6000-3333','$2y$10$0nZ9o7jT0Q3mQ8hVgKJ0w.2b4cQx1sY5uH6zL9pR3tW8vN4mB7dF0','profesional',1,1,NOW()),
+('Admin ServiBarrio','admin@demo.pa','6000-0000','$2y$10$0nZ9o7jT0Q3mQ8hVgKJ0w.2b4cQx1sY5uH6zL9pR3tW8vN4mB7dF0','admin',1,1,NOW());
+
 
 INSERT INTO categorias (nombre) VALUES
 ('Electricidad'),('Plomería'),('Carpintería'),('Pintura'),
