@@ -12,11 +12,19 @@ $st = $pdo->prepare(
        FROM profesionales p
        JOIN usuarios u   ON u.id = p.usuario_id
        JOIN categorias c ON c.id = p.categoria_id
-      WHERE p.id = ? AND p.estado = "publicado" AND u.activo = 1
+      WHERE p.id = ? AND p.estado = "publicado" AND u.activo = 1 AND u.email_confirmado = 1
       LIMIT 1'
 );
 $st->execute([$id]);
 $p = $st->fetch();
+
+if (!$p) {
+    http_response_code(404);
+    $titulo = 'Perfil no encontrado';
+    require __DIR__ . '/partials/404.php';
+    exit;
+}
+
 
 if (!$p) {
     http_response_code(404);

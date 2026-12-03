@@ -38,6 +38,22 @@ $st = $pdo->prepare($sql);
 $st->execute($params);
 $perfiles = $st->fetchAll();
 
+$portafolios = [];
+if ($perfiles) {
+    $ids = array_column($perfiles, 'id');
+    $in  = implode(',', array_fill(0, count($ids), '?'));
+    $stP = $pdo->prepare(
+        "SELECT profesional_id, titulo, imagen, texto_alt
+           FROM portafolio
+          WHERE visible = 1 AND profesional_id IN ($in)
+          ORDER BY creado_en DESC"
+    );
+    $stP->execute($ids);
+    foreach ($stP->fetchAll() as $fila) {
+        $portafolios[(int) $fila['profesional_id']][] = $fila;
+    }
+}
+
 $categorias = $pdo->query(
     'SELECT id, nombre FROM categorias WHERE activa = 1 ORDER BY nombre'
 )->fetchAll();
@@ -158,10 +174,24 @@ function e(?string $s): string
 
             <p class="resumen"><?= e(mb_strimwidth((string) $p['descripcion'], 0, 140, '…')) ?></p>
 
+            <?php $fotos = array_slice($portafolios[$id] ?? [], 0, 3); ?>
+            <?php if ($fotos): ?>
+              <div class="portafolio">
+                <?php foreach ($fotos as $f): ?>
+                  <figure>
+                    <img src="<?= e($f['imagen']) ?>" alt="<?= e($f['texto_alt']) ?>" loading="lazy">
+                    <figcaption><?= e($f['titulo']) ?></figcaption>
+                  </figure>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+
             <div class="pie">
               <span>
                 <?php if ($tieneResenas): ?>
-                  <?= e((string) $p['calificacion']) ?> ★ · <?= (int) $p['resenas'] ?>
+                  <span class="estrellas" aria-hidden="true"><?= str_repeat('★', (int) round((float) $p['calificacion'])) ?></span>
+                  <span class="oculto">Calificación <?= e((string) $p['calificacion']) ?> de 5.</span>
+                  <?= e((string) $p['calificacion']) ?> · <?= (int) $p['resenas'] ?>
                   <?= (int) $p['resenas'] === 1 ? 'reseña' : 'reseñas' ?>
                 <?php else: ?>
                   Sin reseñas
@@ -171,6 +201,7 @@ function e(?string $s): string
               <a href="perfil_publico.php" <?=e($url) ?>>Ver perfil</a>
             </div>
           </li>
+
         <?php endforeach; ?>
       </ul>
     <?php endif; ?>
