@@ -1,6 +1,6 @@
 # API ServiBarrio v1
 
-Base: `http://localhost/servibarrio/api/v1`
+Base: `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/api/v1`
 Formato: JSON (`Content-Type: application/json`)
 Autenticación: `Authorization: Bearer <token>` (token de 12 h obtenido en `/auth`)
 
@@ -19,7 +19,7 @@ Autenticación: `Authorization: Bearer <token>` (token de 12 h obtenido en `/aut
 ## POST /auth
 Obtiene un token de acceso.
 
-**Cuerpo:** `{ "email": "ana@servibarrio.pa", "password": "Vecino123!" }`
+**Cuerpo:** `{ "email": "vecina@demo.pa", "password": "Demo1234" }`
 
 **Respuesta 201**
 ```json

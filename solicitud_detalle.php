@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/src/Database.php';
 require __DIR__ . '/src/Auth.php';
 require __DIR__ . '/src/Pago.php';
+require __DIR__ . '/src/Imagen.php';
 Auth::exigirSesion();
 
 $u = Auth::usuario();
@@ -22,12 +23,12 @@ $st = $pdo->prepare(
 );
 $st->execute([$id]);
 $s = $st->fetch();
-if (!$s) { http_response_code(404); require __DIR__ . '/404.php'; exit; }
+if (!$s) { http_response_code(404); require __DIR__ . '/partials/404.php'; exit; }
 
 $esVecino = (int) $s['usuario_id'] === (int) $u['id'];
 $esProf   = (int) $s['prof_uid'] === (int) $u['id'];
 $esAdmin  = $u['rol'] === 'admin';
-if (!$esVecino && !$esProf && !$esAdmin) { http_response_code(403); require __DIR__ . '/403.php'; exit; }
+if (!$esVecino && !$esProf && !$esAdmin) { http_response_code(403); require __DIR__ . '/partials/403.php'; exit; }
 
 $aviso = '';
 $error = '';
@@ -68,12 +69,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($cal < 1 || $cal > 5) {
             $error = 'Elige entre 1 y 5 estrellas.';
         } else {
-            $pdo->prepare(
-                'INSERT INTO resenas (solicitud_id, profesional_id, calificacion, comentario)
-                 VALUES (?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE calificacion = VALUES(calificacion), comentario = VALUES(comentario)'
-            )->execute([$id, $s['prof_id'], $cal, $com]);
-            $aviso = 'Reseña enviada. Se publica tras la revisión del administrador.';
+            $imagenUrl = trim($_POST['imagen_url'] ?? '');
+            $imagen = Imagen::normalizar($imagenUrl);
+            $textoAlt = trim($_POST['texto_alt'] ?? '');
+            try {
+                if (isset($_FILES['imagen'])) {
+                    $subida = Imagen::guardar($_FILES['imagen'], 'resenas');
+                    if ($subida !== null) {
+                        $imagen = $subida;
+                    }
+                }
+            } catch (RuntimeException $e) {
+                $error = $e->getMessage();
+            }
+            if ($imagenUrl !== '' && $imagen === null && $error === '') {
+                $error = 'URL de imagen no válida.';
+            }
+
+            if ($error === '') {
+                $pdo->prepare(
+                    'INSERT INTO resenas (solicitud_id, profesional_id, calificacion, comentario, imagen, texto_alt)
+                     VALUES (?, ?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE calificacion = VALUES(calificacion), comentario = VALUES(comentario),
+                         imagen = VALUES(imagen), texto_alt = VALUES(texto_alt)'
+                )->execute([$id, $s['prof_id'], $cal, $com, $imagen, $textoAlt === '' ? null : $textoAlt]);
+                $aviso = 'Reseña enviada. Se publica tras la revisión del administrador.';
+            }
         }
     }
 
@@ -137,7 +158,7 @@ else              require __DIR__ . '/partials/nav_vecino.php';
   <?php if ($esVecino && $s['estado'] === 'completada'): ?>
     <section class="resena-form">
       <h2>Calificar el servicio</h2>
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
         <input type="hidden" name="accion" value="resena">
         <label>Calificación
@@ -146,6 +167,15 @@ else              require __DIR__ . '/partials/nav_vecino.php';
           </select>
         </label>
         <label>Comentario <textarea name="comentario" rows="3"></textarea></label>
+        <label>Imagen de la reseña (opcional)
+          <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif">
+        </label>
+        <label>O URL https de imagen
+          <input type="url" name="imagen_url">
+        </label>
+        <label>Texto alternativo
+          <input name="texto_alt" maxlength="160">
+        </label>
         <button class="btn">Enviar reseña</button>
       </form>
     </section>

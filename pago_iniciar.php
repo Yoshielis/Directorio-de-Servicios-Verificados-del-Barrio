@@ -17,7 +17,7 @@ $st = $pdo->prepare(
 $st->execute([$ref]);
 $o = $st->fetch();
 if (!$o || (int) $o['usuario_id'] !== (int) $u['id']) {
-    http_response_code(404); require __DIR__ . '/404.php'; exit;
+    http_response_code(404); require __DIR__ . '/partials/404.php'; exit;
 }
 if ($o['estado'] !== 'pendiente') {
     header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id']);

@@ -17,7 +17,7 @@ $st = $pdo->prepare(
 $st->execute([$ref]);
 $o = $st->fetch();
 if (!$o || (int) $o['usuario_id'] !== (int) $u['id']) {
-    http_response_code(404); require __DIR__ . '/404.php'; exit;
+    http_response_code(404); require __DIR__ . '/partials/404.php'; exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -26,11 +26,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($resultado === 'aprobado' && $o['estado'] === 'pendiente') {
         $pdo->beginTransaction();
-        $pdo->prepare('UPDATE ordenes_pago SET estado = "retenido", retenido_en = NOW() WHERE id = ?')
-            ->execute([$o['id']]);
-        $pdo->prepare('INSERT INTO movimientos_pago (orden_id, tipo, monto, nota) VALUES (?, "retencion", ?, ?)')
-            ->execute([$o['id'], $o['monto'], 'Simulación de pasarela aprobada']);
-        $pdo->commit();
+        try {
+            $pdo->prepare('UPDATE ordenes_pago SET estado = "retenido", retenido_en = NOW() WHERE id = ?')
+                ->execute([$o['id']]);
+            $pdo->prepare('INSERT INTO movimientos_pago (orden_id, tipo, monto, nota) VALUES (?, "retencion", ?, ?)')
+                ->execute([$o['id'], $o['monto'], 'Simulación de pasarela aprobada']);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
         header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=ok');
     } else {
         $pdo->prepare('UPDATE ordenes_pago SET estado = "cancelado" WHERE id = ?')->execute([$o['id']]);

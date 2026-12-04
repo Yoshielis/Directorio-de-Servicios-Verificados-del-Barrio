@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/src/Database.php';
 require __DIR__ . '/src/Auth.php';
+require __DIR__ . '/src/Imagen.php';
 Auth::iniciar();
 
 $pdo = Database::get();
@@ -25,25 +26,26 @@ if (!$p) {
     exit;
 }
 
-
-if (!$p) {
-    http_response_code(404);
-    $titulo = 'Perfil no encontrado';
-    require __DIR__ . '/partials/404.php';
-    exit;
-}
-
 $stServ = $pdo->prepare(
-    'SELECT id, nombre, descripcion, precio
+    'SELECT id, titulo, descripcion, precio
        FROM servicios WHERE profesional_id = ? AND activo = 1 ORDER BY precio'
 );
 $stServ->execute([$id]);
 $servicios = $stServ->fetchAll();
 
+$stPort = $pdo->prepare(
+    'SELECT titulo, descripcion, imagen, texto_alt
+       FROM portafolio WHERE profesional_id = ? AND visible = 1
+      ORDER BY creado_en DESC'
+);
+$stPort->execute([$id]);
+$portafolio = $stPort->fetchAll();
+
 $stRes = $pdo->prepare(
-    'SELECT r.calificacion, r.comentario, r.creado_en, u.nombre AS autor
+    'SELECT r.calificacion, r.comentario, r.creado_en, r.imagen, r.texto_alt, u.nombre AS autor
        FROM resenas r
-       JOIN usuarios u ON u.id = r.vecino_id
+       JOIN solicitudes s ON s.id = r.solicitud_id
+       JOIN usuarios u ON u.id = s.usuario_id
       WHERE r.profesional_id = ? AND r.estado = "publicada"
       ORDER BY r.creado_en DESC'
 );
@@ -109,13 +111,31 @@ function e(?string $s): string {
     <?php if ($u && (int) $u['id'] === (int) $p['usuario_id']): ?>
       <a class="btn secundario" href="mis-servicios.php">Editar mi perfil</a>
     <?php elseif ($u && $u['rol'] === 'vecino'): ?>
-      <a class="btn" href="solicitud_crear.php?profesional=<?= $id ?>">Solicitar servicio</a>
+      <a class="btn" href="solicitud-crear.php?profesional=<?= $id ?>">Solicitar servicio</a>
     <?php else: ?>
       <a class="btn" href="login.php?volver=<?= urlencode('perfil_publico.php?id=' . $id) ?>">
         Inicia sesión para solicitar
       </a>
     <?php endif; ?>
   </section>
+
+  <h2>Portafolio</h2>
+  <?php if (!$portafolio): ?>
+    <div class="vacio">Este profesional todavía no agregó trabajos al portafolio.</div>
+  <?php else: ?>
+    <ul class="lista-perfiles portafolio-grid">
+      <?php foreach ($portafolio as $item): ?>
+        <li class="tarjeta">
+          <?php if (!empty($item['imagen'])): ?>
+            <img src="<?= e(Imagen::url($item['imagen'])) ?>"
+                 alt="<?= e($item['texto_alt'] ?? $item['titulo']) ?>" loading="lazy">
+          <?php endif; ?>
+          <h3><?= e($item['titulo']) ?></h3>
+          <p class="resumen"><?= e($item['descripcion'] ?? '') ?></p>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  <?php endif; ?>
 
   <h2>Servicios</h2>
   <?php if (!$servicios): ?>
@@ -124,14 +144,14 @@ function e(?string $s): string {
     <ul class="lista-perfiles">
       <?php foreach ($servicios as $s): ?>
         <li class="tarjeta">
-          <h3><?= e($s['nombre']) ?></h3>
+          <h3><?= e($s['titulo']) ?></h3>
           <p class="resumen"><?= e($s['descripcion']) ?></p>
           <div class="pie">
             <strong style="color:var(--verde-oscuro);font-size:1.05rem">
               $<?= number_format((float) $s['precio'], 2) ?>
             </strong>
             <?php if ($u && $u['rol'] === 'vecino'): ?>
-              <a class="btn pequeno" href="solicitud_crear.php?servicio=<?= (int) $s['id'] ?>">Solicitar</a>
+              <a class="btn pequeno" href="solicitud-crear.php?profesional=<?= $id ?>">Solicitar</a>
             <?php endif; ?>
           </div>
         </li>
@@ -151,6 +171,10 @@ function e(?string $s): string {
             <span><?= str_repeat('★', (int) $r['calificacion']) ?><?= str_repeat('☆', 5 - (int) $r['calificacion']) ?></span>
           </div>
           <p class="resumen"><?= nl2br(e($r['comentario'])) ?></p>
+          <?php if (!empty($r['imagen'])): ?>
+            <img src="<?= e(Imagen::url($r['imagen'])) ?>"
+                 alt="<?= e($r['texto_alt'] ?? 'Imagen de la reseña') ?>" loading="lazy">
+          <?php endif; ?>
           <div class="pie"><span><?= e(date('d/m/Y', strtotime($r['creado_en']))) ?></span></div>
         </li>
       <?php endforeach; ?>

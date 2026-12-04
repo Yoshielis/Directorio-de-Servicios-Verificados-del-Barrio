@@ -1,6 +1,6 @@
 | ID | Caso | Pasos | Esperado | Obtenido | Evidencia |
 |----|------|-------|----------|----------|-----------|
-| P-01 | Login válido | Ir a login, usar marta@correo.pa / Demo1234 | Redirige al panel de vecino | OK | captura_p01.png |
+| P-01 | Login válido | Ir a login, usar vecina@demo.pa / Demo1234 | Redirige al panel de vecino | OK | captura_p01.png |
 | P-02 | Búsqueda filtrada | Filtrar oficio Electricidad y zona Bethania | Solo perfiles verificados de esa zona | OK | captura_p02.png |
 | P-03 | Verificación | Admin aprueba el perfil de Rafael | Estado pasa a verificado con fecha | OK | captura_p03.png |
 | P-04 | Solicitud nueva | Vecina envía solicitud con descripción y fecha | Código SB-0004 y estado enviada | OK | captura_p04.png |

@@ -6,40 +6,57 @@ final class Contacto
     public static function solicitarCambio(int $uid, string $campo, string $valor): void
     {
         $pdo = Database::get();
-        $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE usuario_id = ? AND campo = ? AND usado = 0')
-            ->execute([$uid, $campo]);
-
         $codigo = (string) random_int(100000, 999999);
-        $pdo->prepare(
-            'INSERT INTO cambios_contacto (usuario_id, campo, valor_nuevo, codigo_hash, expira_en)
-             VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))'
-        )->execute([$uid, $campo, $valor, hash('sha256', $codigo)]);
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE usuario_id = ? AND campo = ? AND usado = 0')
+                ->execute([$uid, $campo]);
 
-        error_log("[ServiBarrio] Código para {$campo} de usuario {$uid}: {$codigo}");
-        self::auditar($uid, 'solicitud_cambio_' . $campo, $valor);
+            $pdo->prepare(
+                'INSERT INTO cambios_contacto (usuario_id, campo, valor_nuevo, codigo_hash, expira_en)
+                 VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))'
+            )->execute([$uid, $campo, $valor, hash('sha256', $codigo)]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        // No se registra el código temporal ni datos sensibles en logs.
+        self::auditar($uid, 'solicitud_cambio_' . $campo, null);
     }
 
     public static function confirmar(int $uid, string $codigo): true|string
     {
         $pdo = Database::get();
         $st = $pdo->prepare(
-            'SELECT id, campo, valor_nuevo FROM cambios_contacto
+            'SELECT id, campo, valor_nuevo, codigo_hash FROM cambios_contacto
               WHERE usuario_id = ? AND usado = 0 AND expira_en > NOW()
               ORDER BY id DESC LIMIT 1'
         );
         $st->execute([$uid]);
         $c = $st->fetch();
         if (!$c) return 'No hay un cambio pendiente o el código venció.';
-        if (!hash_equals($c['codigo_hash'], hash('sha256', $codigo))) return 'El código no es correcto.';
+        if (!hash_equals((string) $c['codigo_hash'], hash('sha256', $codigo))) return 'El código no es correcto.';
 
         $columna = $c['campo'] === 'email' ? 'email' : 'telefono';
         $pdo->beginTransaction();
-        $pdo->prepare("UPDATE usuarios SET {$columna} = ? WHERE id = ?")->execute([$c['valor_nuevo'], $uid]);
-        if ($columna === 'email') {
-            $pdo->prepare('UPDATE usuarios SET email_confirmado = 1 WHERE id = ?')->execute([$uid]);
+        try {
+            $pdo->prepare("UPDATE usuarios SET {$columna} = ? WHERE id = ?")->execute([$c['valor_nuevo'], $uid]);
+            if ($columna === 'email') {
+                $pdo->prepare('UPDATE usuarios SET email_confirmado = 1 WHERE id = ?')->execute([$uid]);
+            }
+            $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE id = ?')->execute([$c['id']]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
-        $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE id = ?')->execute([$c['id']]);
-        $pdo->commit();
 
         self::auditar($uid, 'confirmacion_cambio_' . $columna);
         return true;

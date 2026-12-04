@@ -58,8 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      VALUES (?, 1, "Por definir", "Perfil en construcción.", 0, 0, "retirado")'
                 )->execute([$uid]);
             }
-            error_log("[ServiBarrio] Confirmación: confirmar.php?token={$token}");
-            header('Location: confirmar.php?pendiente=1');
+            header('Location: confirmar.php?pendiente=1&token=' . urlencode($token));
             exit;
         }
     }

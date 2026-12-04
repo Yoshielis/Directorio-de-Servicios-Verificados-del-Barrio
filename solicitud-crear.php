@@ -12,7 +12,9 @@ $errores = [];
 $pid = (int) ($_GET['profesional'] ?? $_POST['profesional_id'] ?? 0);
 
 $st = $pdo->prepare(
-    'SELECT p.id, p.descripcion, p.zona, p.precio_base, p.nivel, p.estado,
+    'SELECT p.id, p.descripcion, p.zona, p.nivel, p.estado,
+            COALESCE((SELECT MIN(s.precio) FROM servicios s
+                       WHERE s.profesional_id = p.id AND s.activo = 1), 0.00) AS precio_base,
             u.nombre, c.nombre AS categoria
        FROM profesionales p
        JOIN usuarios u   ON u.id = p.usuario_id
@@ -24,7 +26,7 @@ $prof = $st->fetch();
 
 if (!$prof) {
     http_response_code(404);
-    require __DIR__ . '/404.php';
+    require __DIR__ . '/partials/404.php';
     exit;
 }
 
@@ -55,9 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
         try {
             $pdo->prepare(
-                'INSERT INTO solicitudes (usuario_id, profesional_id, descripcion, direccion, fecha_servicio, estado)
-                 VALUES (?,?,?,?,?,"pendiente")'
-            )->execute([$u['id'], $pid, $descripcion, $direccion, $fecha]);
+                'INSERT INTO solicitudes (usuario_id, profesional_id, descripcion, direccion, fecha_servicio, metodo_pago, estado)
+                 VALUES (?,?,?,?,?,?,"pendiente")'
+            )->execute([$u['id'], $pid, $descripcion, $direccion, $fecha, $metodo]);
 
             $sid = (int) $pdo->lastInsertId();
             $pdo->commit();

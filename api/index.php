@@ -26,6 +26,9 @@ function entrada(): array
 $metodo  = $_SERVER['REQUEST_METHOD'];
 $ruta    = trim($_SERVER['PATH_INFO'] ?? '', '/');
 $partes  = $ruta === '' ? [] : explode('/', $ruta);
+if (($partes[0] ?? '') === 'v1') {
+    array_shift($partes); // Soporta /api/v1/... además de /api/index.php/v1/...
+}
 $recurso = $partes[0] ?? '';
 $id      = isset($partes[1]) && ctype_digit($partes[1]) ? (int) $partes[1] : null;
 $pdo     = Database::get();
@@ -56,15 +59,20 @@ try {
         case 'profesionales':
             if ($metodo === 'GET' && $id === null) {
                 $q = trim($_GET['q'] ?? '');
-                $sql = 'SELECT p.id, u.nombre, c.nombre AS categoria, p.nivel, p.zona, p.tarifa_desde
+                $categoria = (int) ($_GET['categoria'] ?? 0);
+                $sql = 'SELECT p.id, u.nombre, c.nombre AS categoria, p.nivel, p.zona, COALESCE((SELECT MIN(s.precio) FROM servicios s WHERE s.profesional_id = p.id AND s.activo = 1), 0.00) AS tarifa_desde
                           FROM profesionales p
                           JOIN usuarios u   ON u.id = p.usuario_id
                           JOIN categorias c ON c.id = p.categoria_id
-                         WHERE p.estado = "publicado"';
+                         WHERE p.estado = "publicado" AND u.activo = 1 AND u.email_confirmado = 1';
                 $params = [];
                 if ($q !== '') {
                     $sql .= ' AND (u.nombre LIKE ? OR c.nombre LIKE ? OR p.zona LIKE ?)';
-                    $params = ["%$q%", "%$q%", "%$q%"];
+                    $params[] = "%$q%"; $params[] = "%$q%"; $params[] = "%$q%";
+                }
+                if ($categoria > 0) {
+                    $sql .= ' AND p.categoria_id = ?';
+                    $params[] = $categoria;
                 }
                 $sql .= ' ORDER BY p.nivel DESC, p.id DESC LIMIT 100';
                 $st = $pdo->prepare($sql);
@@ -75,7 +83,7 @@ try {
             if ($metodo === 'GET' && $id !== null) {
                 $st = $pdo->prepare(
                     'SELECT p.id, u.nombre, c.nombre AS categoria, p.nivel, p.zona, p.descripcion,
-                            p.tarifa_desde, p.estado
+                            COALESCE((SELECT MIN(s.precio) FROM servicios s WHERE s.profesional_id = p.id AND s.activo = 1), 0.00) AS tarifa_desde, p.estado
                        FROM profesionales p
                        JOIN usuarios u   ON u.id = p.usuario_id
                        JOIN categorias c ON c.id = p.categoria_id

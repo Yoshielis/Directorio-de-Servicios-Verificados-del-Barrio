@@ -1,10 +1,12 @@
-const API = '/api/v1';
+// Base portable: funciona en la raíz y en una subcarpeta servida por Apache.
+const API = new URL('../api/v1', import.meta.url).pathname.replace(/\/+$/, '');
 
 export async function buscarProfesionales({ q = '', categoria = '' } = {}) {
   const params = new URLSearchParams({ q, categoria });
   const r = await fetch(`${API}/profesionales?${params}`);
   if (!r.ok) throw new Error('No se pudo cargar la lista de profesionales.');
-  return (await r.json()).datos;
+  const cuerpo = await r.json();
+  return Array.isArray(cuerpo.data) ? cuerpo.data : [];
 }
 
 export async function pedirServicio({ profesional_id, descripcion }, token) {
@@ -15,5 +17,5 @@ export async function pedirServicio({ profesional_id, descripcion }, token) {
   });
   const cuerpo = await r.json();
   if (!r.ok) throw new Error(cuerpo.error || 'Error al crear la solicitud.');
-  return cuerpo.dato;
+  return cuerpo.data;
 }

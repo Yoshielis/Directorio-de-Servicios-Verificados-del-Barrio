@@ -7,6 +7,13 @@ Auth::iniciar();
 
 $error = '';
 $volver = $_GET['volver'] ?? $_POST['volver'] ?? 'index.php';
+$volver = str_replace(["\r", "\n", "\0"], '', (string) $volver);
+if ($volver === ''
+    || str_starts_with($volver, '//')
+    || str_starts_with($volver, '\\')
+    || preg_match('#^[a-z][a-z0-9+.-]*:#i', $volver)) {
+    $volver = 'index.php';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::validarCsrf($_POST['csrf'] ?? null);

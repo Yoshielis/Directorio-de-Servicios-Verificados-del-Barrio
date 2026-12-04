@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/src/Database.php';
 require __DIR__ . '/src/Auth.php';
+require __DIR__ . '/src/Imagen.php';
 Auth::iniciar();
 
 $pdo = Database::get();
@@ -32,7 +33,7 @@ if ($nivel !== '' && ctype_digit($nivel)) {
     $sql .= ' AND p.nivel >= ?';
     $params[] = (int) $nivel;
 }
-$sql .= ' GROUP BY p.id ORDER BY p.nivel DESC, calificacion DESC, u.nombre';
+$sql .= ' GROUP BY p.id, u.nombre ORDER BY p.nivel DESC, calificacion DESC, u.nombre';
 
 $st = $pdo->prepare($sql);
 $st->execute($params);
@@ -179,7 +180,7 @@ function e(?string $s): string
               <div class="portafolio">
                 <?php foreach ($fotos as $f): ?>
                   <figure>
-                    <img src="<?= e($f['imagen']) ?>" alt="<?= e($f['texto_alt']) ?>" loading="lazy">
+                    <img src="<?= e(Imagen::url($f['imagen'])) ?>" alt="<?= e($f['texto_alt']) ?>" loading="lazy">
                     <figcaption><?= e($f['titulo']) ?></figcaption>
                   </figure>
                 <?php endforeach; ?>
@@ -198,7 +199,7 @@ function e(?string $s): string
                 <?php endif; ?>
                 · <?= (int) $p['anios_experiencia'] ?> años
               </span>
-              <a href="perfil_publico.php" <?=e($url) ?>>Ver perfil</a>
+              <a href="<?= e($url) ?>">Ver perfil</a>
             </div>
           </li>
 

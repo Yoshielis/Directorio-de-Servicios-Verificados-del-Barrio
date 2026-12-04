@@ -1,0 +1,6 @@
+Options -Indexes
+
+# Las imágenes subidas no deben ejecutarse.
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|asp|aspx|sh|exe)$">
+  Require all denied
+</FilesMatch>

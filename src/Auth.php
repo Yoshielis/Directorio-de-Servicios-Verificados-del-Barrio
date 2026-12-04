@@ -7,9 +7,10 @@ final class Auth
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_set_cookie_params([
+                'path'     => '/',
                 'httponly' => true,
                 'samesite' => 'Lax',
-                'secure'   => isset($_SERVER['HTTPS']),
+                'secure'   => self::esHttps(),
             ]);
             session_start();
         }
@@ -21,10 +22,26 @@ final class Auth
         return $_SESSION['usuario'] ?? null;
     }
 
+    /** Carpeta base de la app, sin barra final. Funciona en raíz y subcarpeta. */
+    public static function baseUrl(): string
+    {
+        $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+        $dir = rtrim(dirname($scriptName), '/\\');
+        if ($dir === '.' || $dir === '') {
+            return '';
+        }
+        // Las vistas en admin/ siguen teniendo la app en la carpeta padre.
+        if (str_ends_with($dir, '/admin')) {
+            $dir = substr($dir, 0, -strlen('/admin'));
+        }
+        return $dir;
+    }
+
     public static function exigirSesion(): void
     {
         if (!self::usuario()) {
-            header('Location: login.php?volver=' . urlencode($_SERVER['REQUEST_URI']));
+            $volver = $_SERVER['REQUEST_URI'] ?? 'index.php';
+            header('Location: ' . self::baseUrl() . '/login.php?volver=' . urlencode($volver));
             exit;
         }
     }
@@ -34,9 +51,16 @@ final class Auth
         self::exigirSesion();
         if (!in_array(self::usuario()['rol'], $roles, true)) {
             http_response_code(403);
-            require __DIR__ . '/../403.php';
+            require __DIR__ . '/../partials/403.php';
             exit;
         }
+    }
+
+    private static function esHttps(): bool
+    {
+        $https = strtolower((string) ($_SERVER['HTTPS'] ?? 'off'));
+        return $https !== '' && $https !== 'off' && $https !== '0'
+            || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
     }
 
     public static function csrf(): string
@@ -63,7 +87,7 @@ final class Auth
         $st->execute([self::usuario()['id']]);
         return (string) $st->fetchColumn();
     }
-    
+
     public static function usuarioApi(): ?array
     {
         $h = $_SERVER['HTTP_AUTHORIZATION'] ?? '';

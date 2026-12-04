@@ -11,7 +11,7 @@ $pdo = Database::get();
 $st = $pdo->prepare('SELECT * FROM profesionales WHERE usuario_id = ?');
 $st->execute([$u['id']]);
 $prof = $st->fetch();
-if (!$prof) { http_response_code(404); require __DIR__ . '/404.php'; exit; }
+if (!$prof) { http_response_code(404); require __DIR__ . '/partials/404.php'; exit; }
 
 $categorias = $pdo->query('SELECT id, nombre FROM categorias WHERE activa = 1 ORDER BY nombre')->fetchAll();
 $errores = [];

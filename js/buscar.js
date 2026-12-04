@@ -13,11 +13,11 @@ async function pintar() {
     lista.innerHTML = datos.length
       ? datos.map(p => `
           <li class="tarjeta">
-            <h3><a href="perfil.php?id=${p.id}">${p.nombre}</a>
+            <h3><a href="perfil_publico.php?id=${encodeURIComponent(p.id)}">${p.nombre}</a>
               <span class="nivel nivel-${p.nivel}">Nivel ${p.nivel}</span></h3>
             <p>${p.categoria} · ${p.zona}</p>
-            <p>${p.descripcion.slice(0, 120)}…</p>
-            <p class="precio">Desde $${Number(p.precio_base).toFixed(2)}</p>
+            <p>${(p.descripcion || '').slice(0, 120)}…</p>
+            <p class="precio">Desde $${Number(p.tarifa_desde ?? 0).toFixed(2)}</p>
           </li>`).join('')
       : '<li class="vacio">No hay profesionales que coincidan.</li>';
   } catch (e) {

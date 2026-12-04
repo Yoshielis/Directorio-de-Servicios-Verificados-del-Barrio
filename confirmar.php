@@ -7,12 +7,10 @@ Auth::iniciar();
 $mensaje = '';
 $ok = false;
 
-if (isset($_GET['pendiente'])) {
-    $mensaje = 'Cuenta creada. Revisa tu correo para confirmar la dirección antes de iniciar sesión.';
-} elseif (!empty($_GET['token'])) {
+if (!empty($_GET['token'])) {
     $pdo = Database::get();
     $st = $pdo->prepare('SELECT id FROM usuarios WHERE token_confirmacion = ? AND email_confirmado = 0');
-    $st->execute([$_GET['token']]);
+    $st->execute([(string) $_GET['token']]);
     $uid = $st->fetchColumn();
     if ($uid) {
         $pdo->prepare('UPDATE usuarios SET email_confirmado = 1, token_confirmacion = NULL WHERE id = ?')
@@ -22,6 +20,8 @@ if (isset($_GET['pendiente'])) {
     } else {
         $mensaje = 'El enlace no es válido o ya fue usado.';
     }
+} elseif (isset($_GET['pendiente'])) {
+    $mensaje = 'Cuenta creada. Revisa tu correo para confirmar la dirección antes de iniciar sesión.';
 } else {
     $mensaje = 'Falta el token de confirmación.';
 }

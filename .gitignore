@@ -1,0 +1,40 @@
+# Dependencias
+vendor/
+node_modules/
+
+# Configuración local y secretos
+config/config.php
+config/*.local.php
+.env
+.env.*
+!.env.example
+
+# Bases de datos locales, logs y temporales
+*.sqlite
+*.sqlite3
+*.db
+*.log
+logs/
+tmp/
+cache/
+storage/
+*.tmp
+*.bak
+
+# Subidas generadas por la aplicación
+uploads/*
+!uploads/.htaccess
+public/uploads/
+
+# Sistemas operativos y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Empaquetados
+*.zip
+*.tar.gz

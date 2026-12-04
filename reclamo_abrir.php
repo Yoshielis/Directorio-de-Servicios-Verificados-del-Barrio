@@ -17,7 +17,7 @@ $st = $pdo->prepare(
 $st->execute([$sid]);
 $s = $st->fetch();
 if (!$s || ((int) $s['usuario_id'] !== (int) $u['id'] && $u['rol'] !== 'admin')) {
-    http_response_code(403); require __DIR__ . '/403.php'; exit;
+    http_response_code(403); require __DIR__ . '/partials/403.php'; exit;
 }
 
 $errores = [];

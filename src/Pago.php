@@ -9,13 +9,22 @@ final class Pago
         $comision = $metodo === 'efectivo' ? 0.00 : round($monto * 0.05, 2);
         $ref = strtoupper(bin2hex(random_bytes(6)));
 
-        $pdo->prepare(
-            'INSERT INTO ordenes_pago (solicitud_id, referencia, monto, comision, metodo, estado)
-             VALUES (?, ?, ?, ?, ?, "pendiente")'
-        )->execute([$solicitudId, $ref, $monto, $comision, $metodo]);
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'INSERT INTO ordenes_pago (solicitud_id, referencia, monto, comision, metodo, estado)
+                 VALUES (?, ?, ?, ?, ?, "pendiente")'
+            )->execute([$solicitudId, $ref, $monto, $comision, $metodo]);
 
-        $id = (int) $pdo->lastInsertId();
-        self::movimiento($id, 'cargo', $monto, 'Orden creada');
+            $id = (int) $pdo->lastInsertId();
+            self::movimiento($id, 'cargo', $monto, 'Orden creada');
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
         return ['id' => $id, 'referencia' => $ref, 'monto' => $monto,
                 'comision' => $comision, 'metodo' => $metodo];
@@ -42,36 +51,50 @@ final class Pago
     {
         $pdo = Database::get();
         $pdo->beginTransaction();
-        $st = $pdo->prepare('SELECT * FROM ordenes_pago WHERE id = ? FOR UPDATE');
-        $st->execute([$ordenId]);
-        $o = $st->fetch();
-        if (!$o || $o['estado'] !== 'retenido') { $pdo->rollBack(); return false; }
+        try {
+            $st = $pdo->prepare('SELECT * FROM ordenes_pago WHERE id = ? FOR UPDATE');
+            $st->execute([$ordenId]);
+            $o = $st->fetch();
+            if (!$o || $o['estado'] !== 'retenido') { $pdo->rollBack(); return false; }
 
-        $pdo->prepare('UPDATE ordenes_pago SET estado = "liberado", liberado_en = NOW() WHERE id = ?')
-            ->execute([$ordenId]);
-        self::movimiento($ordenId, 'liberacion', (float) $o['monto'], 'Confirmado por usuario ' . $quienLibera);
-        if ((float) $o['comision'] > 0) {
-            self::movimiento($ordenId, 'comision', (float) $o['comision'], 'Comisión de plataforma');
+            $pdo->prepare('UPDATE ordenes_pago SET estado = "liberado", liberado_en = NOW() WHERE id = ?')
+                ->execute([$ordenId]);
+            self::movimiento($ordenId, 'liberacion', (float) $o['monto'], 'Confirmado por usuario ' . $quienLibera);
+            if ((float) $o['comision'] > 0) {
+                self::movimiento($ordenId, 'comision', (float) $o['comision'], 'Comisión de plataforma');
+            }
+            $pdo->prepare('UPDATE solicitudes SET estado = "completada" WHERE id = ?')
+                ->execute([$o['solicitud_id']]);
+            $pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
-        $pdo->prepare('UPDATE solicitudes SET estado = "completada" WHERE id = ?')
-            ->execute([$o['solicitud_id']]);
-        $pdo->commit();
-        return true;
     }
 
     public static function reembolsar(int $ordenId, string $motivo): bool
     {
         $pdo = Database::get();
         $pdo->beginTransaction();
-        $st = $pdo->prepare('SELECT * FROM ordenes_pago WHERE id = ? FOR UPDATE');
-        $st->execute([$ordenId]);
-        $o = $st->fetch();
-        if (!$o || !in_array($o['estado'], ['retenido', 'liberado'], true)) { $pdo->rollBack(); return false; }
+        try {
+            $st = $pdo->prepare('SELECT * FROM ordenes_pago WHERE id = ? FOR UPDATE');
+            $st->execute([$ordenId]);
+            $o = $st->fetch();
+            if (!$o || !in_array($o['estado'], ['retenido', 'liberado'], true)) { $pdo->rollBack(); return false; }
 
-        $pdo->prepare('UPDATE ordenes_pago SET estado = "reembolsado" WHERE id = ?')->execute([$ordenId]);
-        self::movimiento($ordenId, 'reembolso', (float) $o['monto'], $motivo);
-        $pdo->commit();
-        return true;
+            $pdo->prepare('UPDATE ordenes_pago SET estado = "reembolsado" WHERE id = ?')->execute([$ordenId]);
+            self::movimiento($ordenId, 'reembolso', (float) $o['monto'], $motivo);
+            $pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private static function movimiento(int $ordenId, string $tipo, float $monto, string $nota): void
