@@ -47,8 +47,9 @@ mysql -u root -p servibarrio < sql/servibarrio.sql
 ```
 
 Usa una base vacía para importar por primera vez. Las credenciales demo del SQL son solo para desarrollo; cámbialas o elimina esos usuarios en producción.
-7. Abre `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/`.
-8. Para la API, verifica que `AllowOverride All` esté activo en Apache. `api/.htaccess` contiene rewrite a `api/index.php`.
+7. Opcional para ver la interfaz con más vida, importa `sql/seeds/20_test_members.sql` (20 miembros de prueba: 10 vecinos + 10 profesionales, sin admin; contraseña `Demo1234`; profesionales con servicio y portafolio). No usar en producción.
+8. Abre `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/`.
+9. Para la API, verifica que `AllowOverride All` esté activo en Apache. `api/.htaccess` contiene rewrite a `api/index.php`.
 
 ## Cuentas de demostración
 

@@ -765,3 +765,101 @@ footer { max-width: 1120px; margin: 2rem auto; padding: 1rem 1.25rem; color: var
   body { background: #fff !important; }
   .tarjeta, .panel { box-shadow: none !important; border: 1px solid #ddd !important; }
 }
+
+/* ============================================================
+   Presentación de escritorio completa (no formularios apretados en el centro)
+   ============================================================ */
+:root { --sb-max-width: 1440px; }
+
+body { min-height: 100vh; }
+main,
+.panel,
+.cuenta,
+.caja-auth,
+.hero,
+footer {
+  width: min(calc(100% - 2rem), var(--sb-max-width)) !important;
+  max-width: var(--sb-max-width) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+main,
+.panel,
+.cuenta { padding-left: clamp(1rem, 2.2vw, 2rem) !important; padding-right: clamp(1rem, 2.2vw, 2rem) !important; }
+.cabecera,
+header:not(.hero) {
+  width: 100% !important;
+  max-width: none !important;
+  padding-left: clamp(1rem, 2.5vw, 2rem) !important;
+  padding-right: clamp(1rem, 2.5vw, 2rem) !important;
+}
+
+/* Páginas sin header/menu: login, registro, confirmación, pagos, errores */
+body.auth {
+  min-height: 100vh;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: clamp(1.25rem, 4vw, 3rem) !important;
+  background:
+    radial-gradient(circle at top left, rgba(10,102,194,.10), transparent 34rem),
+    radial-gradient(circle at top right, rgba(20,163,143,.10), transparent 34rem),
+    var(--sb-bg) !important;
+}
+body.auth .caja-auth {
+  width: min(calc(100% - 2rem), 1120px) !important;
+  max-width: 1120px !important;
+  min-height: auto !important;
+  margin-top: clamp(1rem, 4vh, 3rem) !important;
+  margin-bottom: 1.5rem !important;
+  padding: clamp(1.5rem, 3vw, 2.5rem) !important;
+}
+body.auth .caja-auth h1 { margin-top: 0; }
+body.auth .caja-auth form {
+  width: 100% !important;
+  max-width: 760px !important;
+  margin: 0 !important;
+}
+
+/* Ningún formulario interno se encoge a 540px ni se centra como tarjeta estrecha */
+form.formulario {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+form.formulario input,
+form.formulario textarea,
+form.formulario select { width: 100% !important; }
+
+/* Formularios de reseñas, portafolio, acciones y paneles admin */
+.resena-form,
+.reclamo,
+.formulario,
+.tarjeta,
+.panel,
+.cuenta { max-width: var(--sb-max-width) !important; }
+.resena-form form,
+.tarjeta form,
+.reclamo form { width: 100%; max-width: none; }
+
+@media (min-width: 1024px) {
+  main,
+  .panel,
+  .cuenta { margin-top: 2rem !important; margin-bottom: 2rem !important; }
+  .hero { padding: clamp(1.5rem, 3vw, 2.5rem) !important; }
+  .resena-form { padding: clamp(1.25rem, 2vw, 2rem) !important; }
+  .lista-perfiles { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important; }
+  .portafolio-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .cuenta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  body.auth { padding: clamp(1.5rem, 4vw, 3rem) !important; }
+}
+
+@media (max-width: 560px) {
+  body.auth { padding: .75rem !important; }
+  body.auth .caja-auth { width: 100% !important; max-width: 100% !important; padding: 1rem !important; }
+  main,
+  .panel,
+  .cuenta,
+  .caja-auth { width: calc(100% - 1rem) !important; max-width: 100% !important; }
+}

@@ -90,7 +90,10 @@ final class Auth
 
     public static function usuarioApi(): ?array
     {
-        $h = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+        $h = $_SERVER['HTTP_AUTHORIZATION']
+            ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+            ?? $_SERVER['Authorization']
+            ?? '';
         if (!preg_match('/^Bearer\s+([a-f0-9]{48})$/i', $h, $m)) return null;
 
         $pdo = Database::get();

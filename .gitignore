@@ -24,6 +24,9 @@ storage/
 # Subidas generadas por la aplicación
 uploads/*
 !uploads/.htaccess
+!uploads/portafolio/
+uploads/portafolio/*
+!uploads/portafolio/59cbfb30d0018e1f58457ccfe0a84ba5.jpg
 public/uploads/
 
 # Sistemas operativos y editores

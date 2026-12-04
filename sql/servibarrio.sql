@@ -308,6 +308,8 @@ CREATE TABLE `solicitudes` (
   `descripcion` text NOT NULL,
   `metodo_pago` enum('efectivo','tarjeta','yappy','transferencia') NOT NULL DEFAULT 'efectivo',
   `monto_acordado` decimal(10,2) DEFAULT NULL,
+  `direccion` varchar(255) DEFAULT NULL,
+  `fecha_servicio` date DEFAULT NULL,
   `estado` enum('pendiente','aceptada','completada','cancelada') NOT NULL DEFAULT 'pendiente',
   `creado_en` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
