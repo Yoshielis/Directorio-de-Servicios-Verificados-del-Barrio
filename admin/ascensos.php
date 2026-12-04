@@ -15,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $decision = $_POST['decision'] ?? '';
     $nota = trim($_POST['nota'] ?? '');
 
-    $st = $pdo->prepare('SELECT * FROM ascensos WHERE id = ? AND estado = "pendiente"');
-    $st->execute([$aid]);
+    $st = $pdo->prepare('SELECT * FROM ascensos WHERE id = ? AND estado = ?');
+    $st->execute([$aid, 'pendiente']);
     $a = $st->fetch();
 
     if ($a && in_array($decision, ['aprobado','rechazado'], true)) {
@@ -39,7 +39,7 @@ $st = $pdo->query(
     'SELECT a.*, u.nombre, p.nivel AS nivel_actual FROM ascensos a
        JOIN profesionales p ON p.id = a.profesional_id
        JOIN usuarios u      ON u.id = p.usuario_id
-      WHERE a.estado = "pendiente" ORDER BY a.creado_en'
+      WHERE a.estado = \'pendiente\' ORDER BY a.creado_en'
 );
 $pendientes = $st->fetchAll();
 ?>

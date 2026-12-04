@@ -7,11 +7,11 @@ Auth::exigirRol('admin');
 $pdo = Database::get();
 $stats = [
     'usuarios'      => (int) $pdo->query('SELECT COUNT(*) FROM usuarios WHERE activo = 1')->fetchColumn(),
-    'profesionales' => (int) $pdo->query('SELECT COUNT(*) FROM profesionales WHERE estado = "publicado"')->fetchColumn(),
+    'profesionales' => (int) $pdo->query("SELECT COUNT(*) FROM profesionales WHERE estado = 'publicado'")->fetchColumn(),
     'solicitudes'   => (int) $pdo->query('SELECT COUNT(*) FROM solicitudes')->fetchColumn(),
-    'retenido'      => (float) $pdo->query('SELECT COALESCE(SUM(monto),0) FROM ordenes_pago WHERE estado = "retenido"')->fetchColumn(),
-    'ascensos'      => (int) $pdo->query('SELECT COUNT(*) FROM ascensos WHERE estado = "pendiente"')->fetchColumn(),
-    'reclamos'      => (int) $pdo->query('SELECT COUNT(*) FROM reclamos WHERE estado = "abierto"')->fetchColumn(),
+    'retenido'      => (float) $pdo->query("SELECT COALESCE(SUM(monto),0) FROM ordenes_pago WHERE estado = 'retenido'")->fetchColumn(),
+    'ascensos'      => (int) $pdo->query("SELECT COUNT(*) FROM ascensos WHERE estado = 'pendiente'")->fetchColumn(),
+    'reclamos'      => (int) $pdo->query("SELECT COUNT(*) FROM reclamos WHERE estado = 'abierto'")->fetchColumn(),
 ];
 ?>
 <!doctype html>

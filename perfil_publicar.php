@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare(
             'UPDATE profesionales
                 SET categoria_id = ?, zona = ?, descripcion = ?, anios_experiencia = ?,
-                    acepta_solicitudes = ?, estado = "publicado"
+                    acepta_solicitudes = ?, estado = \'publicado\'
               WHERE usuario_id = ?'
         )->execute([$cat, $zona, $desc, $anios, $acepta, $u['id']]);
         header('Location: perfil_publicar.php?guardado=1');

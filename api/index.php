@@ -64,7 +64,7 @@ try {
                           FROM profesionales p
                           JOIN usuarios u   ON u.id = p.usuario_id
                           JOIN categorias c ON c.id = p.categoria_id
-                         WHERE p.estado = "publicado" AND u.activo = 1 AND u.email_confirmado = 1';
+                         WHERE p.estado = \'publicado\' AND u.activo = 1 AND u.email_confirmado = 1';
                 $params = [];
                 if ($q !== '') {
                     $sql .= ' AND (u.nombre LIKE ? OR c.nombre LIKE ? OR p.zona LIKE ?)';
@@ -144,14 +144,14 @@ try {
                     ->minimo('descripcion', $d['descripcion'] ?? '', 20);
                 if ($v->errores()) responder(422, ['errores' => $v->errores()]);
 
-                $st = $pdo->prepare('SELECT id FROM profesionales WHERE id = ? AND estado = "publicado"');
-                $st->execute([(int) $d['profesional_id']]);
+                $st = $pdo->prepare('SELECT id FROM profesionales WHERE id = ? AND estado = ?');
+                $st->execute([(int) $d['profesional_id'], 'publicado']);
                 if (!$st->fetch()) responder(422, ['errores' => ['profesional_id' => 'Profesional no disponible.']]);
 
                 $pdo->prepare(
                     'INSERT INTO solicitudes (usuario_id, profesional_id, descripcion, estado)
-                     VALUES (?, ?, ?, "pendiente")'
-                )->execute([$auth['id'], (int) $d['profesional_id'], trim($d['descripcion'])]);
+                     VALUES (?, ?, ?, ?)'
+                )->execute([$auth['id'], (int) $d['profesional_id'], trim($d['descripcion']), 'pendiente']);
 
                 responder(201, ['data' => ['id' => (int) $pdo->lastInsertId(), 'estado' => 'pendiente']]);
             }
@@ -159,7 +159,7 @@ try {
             if ($metodo === 'PATCH' && $id !== null) {
                 $d = entrada();
                 $estado = $d['estado'] ?? '';
-                $validos = ['aceptada','rechazada','completada','cancelada'];
+                $validos = ['aceptada','completada','cancelada'];
                 if (!in_array($estado, $validos, true)) {
                     responder(422, ['errores' => ['estado' => 'Estado no válido.']]);
                 }
@@ -173,7 +173,7 @@ try {
 
                 $esVecino = (int) $s['usuario_id'] === (int) $auth['id'];
                 $esProf   = (int) $s['prof_usuario'] === (int) $auth['id'];
-                $permitido = ($esProf && in_array($estado, ['aceptada','rechazada','completada'], true))
+                $permitido = ($esProf && in_array($estado, ['aceptada','completada','cancelada'], true))
                           || ($esVecino && $estado === 'cancelada')
                           || $auth['rol'] === 'admin';
                 if (!$permitido) responder(403, ['error' => 'Sin permisos para ese cambio.']);
@@ -191,7 +191,7 @@ try {
                     responder(403, ['error' => 'Sin permisos.']);
                 }
                 // Desactivación lógica: se conserva el historial
-                $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);
+                $pdo->prepare('UPDATE solicitudes SET estado = ? WHERE id = ?')->execute(['cancelada', $id]);
                 responder(200, ['data' => ['id' => $id, 'estado' => 'cancelada']]);
             }
             responder(405, ['error' => 'Método no permitido.']);

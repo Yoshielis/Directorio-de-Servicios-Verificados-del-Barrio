@@ -13,7 +13,7 @@ $st = $pdo->prepare(
        FROM profesionales p
        JOIN usuarios u   ON u.id = p.usuario_id
        JOIN categorias c ON c.id = p.categoria_id
-      WHERE p.id = ? AND p.estado = "publicado" AND u.activo = 1 AND u.email_confirmado = 1
+      WHERE p.id = ? AND p.estado = \'publicado\' AND u.activo = 1 AND u.email_confirmado = 1
       LIMIT 1'
 );
 $st->execute([$id]);
@@ -46,7 +46,7 @@ $stRes = $pdo->prepare(
        FROM resenas r
        JOIN solicitudes s ON s.id = r.solicitud_id
        JOIN usuarios u ON u.id = s.usuario_id
-      WHERE r.profesional_id = ? AND r.estado = "publicada"
+      WHERE r.profesional_id = ? AND r.estado = \'publicada\'
       ORDER BY r.creado_en DESC'
 );
 $stRes->execute([$id]);

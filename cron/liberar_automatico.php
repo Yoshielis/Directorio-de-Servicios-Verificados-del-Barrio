@@ -7,7 +7,7 @@ require __DIR__ . '/../src/Pago.php';
 $pdo = Database::get();
 $vencidas = $pdo->query(
     'SELECT id FROM ordenes_pago
-      WHERE estado = "retenido"
+      WHERE estado = \'retenido\'
         AND retenido_en <= DATE_SUB(NOW(), INTERVAL 7 DAY)'
 )->fetchAll();
 
