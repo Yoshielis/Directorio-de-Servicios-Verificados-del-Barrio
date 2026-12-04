@@ -27,10 +27,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($resultado === 'aprobado' && $o['estado'] === 'pendiente') {
         $pdo->beginTransaction();
         try {
-            $pdo->prepare('UPDATE ordenes_pago SET estado = "retenido", retenido_en = NOW() WHERE id = ?')
-                ->execute([$o['id']]);
-            $pdo->prepare('INSERT INTO movimientos_pago (orden_id, tipo, monto, nota) VALUES (?, "retencion", ?, ?)')
-                ->execute([$o['id'], $o['monto'], 'Simulación de pasarela aprobada']);
+            $pdo->prepare('UPDATE ordenes_pago SET estado = ?, retenido_en = NOW() WHERE id = ?')
+                ->execute(['retenido', $o['id']]);
+            $pdo->prepare('INSERT INTO movimientos_pago (orden_id, tipo, monto, nota) VALUES (?, ?, ?, ?)')
+                ->execute([$o['id'], 'retencion', $o['monto'], 'Simulación de pasarela aprobada']);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=ok');
     } else {
-        $pdo->prepare('UPDATE ordenes_pago SET estado = "cancelado" WHERE id = ?')->execute([$o['id']]);
+        $pdo->prepare('UPDATE ordenes_pago SET estado = ? WHERE id = ?')->execute(['cancelado', $o['id']]);
         header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=fallido');
     }
     exit;

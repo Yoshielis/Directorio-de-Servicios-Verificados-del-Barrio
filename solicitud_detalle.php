@@ -49,17 +49,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($accion === 'cancelar' && $esVecino && in_array($s['estado'], ['pendiente','aceptada'], true)) {
-        $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);
+        $pdo->prepare('UPDATE solicitudes SET estado = ? WHERE id = ?')->execute(['cancelada', $id]);
         $aviso = 'Solicitud cancelada.';
     }
 
     if ($accion === 'aceptar' && $esProf && $s['estado'] === 'pendiente') {
-        $pdo->prepare('UPDATE solicitudes SET estado = "aceptada" WHERE id = ?')->execute([$id]);
+        $pdo->prepare('UPDATE solicitudes SET estado = ? WHERE id = ?')->execute(['aceptada', $id]);
         $aviso = 'Solicitud aceptada.';
     }
 
     if ($accion === 'rechazar' && $esProf && $s['estado'] === 'pendiente') {
-        $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);
+        $pdo->prepare('UPDATE solicitudes SET estado = ? WHERE id = ?')->execute(['cancelada', $id]);
         $aviso = 'Solicitud rechazada.';
     }
 
@@ -90,9 +90,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare(
                     'INSERT INTO resenas (solicitud_id, profesional_id, calificacion, comentario, imagen, texto_alt)
                      VALUES (?, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE calificacion = VALUES(calificacion), comentario = VALUES(comentario),
-                         imagen = VALUES(imagen), texto_alt = VALUES(texto_alt)'
-                )->execute([$id, $s['prof_id'], $cal, $com, $imagen, $textoAlt === '' ? null : $textoAlt]);
+                     ON DUPLICATE KEY UPDATE calificacion = ?, comentario = ?, imagen = ?, texto_alt = ?'
+                )->execute([
+                    $id, $s['prof_id'], $cal, $com, $imagen, $textoAlt === '' ? null : $textoAlt,
+                    $cal, $com, $imagen, $textoAlt === '' ? null : $textoAlt,
+                ]);
                 $aviso = 'Reseña enviada. Se publica tras la revisión del administrador.';
             }
         }

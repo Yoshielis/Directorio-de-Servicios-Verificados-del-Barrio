@@ -13,8 +13,8 @@ final class Pago
         try {
             $pdo->prepare(
                 'INSERT INTO ordenes_pago (solicitud_id, referencia, monto, comision, metodo, estado)
-                 VALUES (?, ?, ?, ?, ?, "pendiente")'
-            )->execute([$solicitudId, $ref, $monto, $comision, $metodo]);
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            )->execute([$solicitudId, $ref, $monto, $comision, $metodo, 'pendiente']);
 
             $id = (int) $pdo->lastInsertId();
             self::movimiento($id, 'cargo', $monto, 'Orden creada');
@@ -57,14 +57,14 @@ final class Pago
             $o = $st->fetch();
             if (!$o || $o['estado'] !== 'retenido') { $pdo->rollBack(); return false; }
 
-            $pdo->prepare('UPDATE ordenes_pago SET estado = "liberado", liberado_en = NOW() WHERE id = ?')
-                ->execute([$ordenId]);
+            $pdo->prepare('UPDATE ordenes_pago SET estado = ?, liberado_en = NOW() WHERE id = ?')
+                ->execute(['liberado', $ordenId]);
             self::movimiento($ordenId, 'liberacion', (float) $o['monto'], 'Confirmado por usuario ' . $quienLibera);
             if ((float) $o['comision'] > 0) {
                 self::movimiento($ordenId, 'comision', (float) $o['comision'], 'Comisión de plataforma');
             }
-            $pdo->prepare('UPDATE solicitudes SET estado = "completada" WHERE id = ?')
-                ->execute([$o['solicitud_id']]);
+            $pdo->prepare('UPDATE solicitudes SET estado = ? WHERE id = ?')
+                ->execute(['completada', $o['solicitud_id']]);
             $pdo->commit();
             return true;
         } catch (Throwable $e) {
@@ -85,7 +85,7 @@ final class Pago
             $o = $st->fetch();
             if (!$o || !in_array($o['estado'], ['retenido', 'liberado'], true)) { $pdo->rollBack(); return false; }
 
-            $pdo->prepare('UPDATE ordenes_pago SET estado = "reembolsado" WHERE id = ?')->execute([$ordenId]);
+            $pdo->prepare('UPDATE ordenes_pago SET estado = ? WHERE id = ?')->execute(['reembolsado', $ordenId]);
             self::movimiento($ordenId, 'reembolso', (float) $o['monto'], $motivo);
             $pdo->commit();
             return true;

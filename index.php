@@ -17,8 +17,8 @@ $sql = 'SELECT p.id, u.nombre, c.nombre AS categoria, p.zona, p.descripcion,
           FROM profesionales p
           JOIN usuarios u     ON u.id = p.usuario_id
           JOIN categorias c   ON c.id = p.categoria_id
-          LEFT JOIN resenas r ON r.profesional_id = p.id AND r.estado = "publicada"
-         WHERE p.estado = "publicado" AND u.activo = 1 AND u.email_confirmado = 1';
+          LEFT JOIN resenas r ON r.profesional_id = p.id AND r.estado = \'publicada\'
+         WHERE p.estado = \'publicado\' AND u.activo = 1 AND u.email_confirmado = 1';
 $params = [];
 
 if ($q !== '') {
@@ -33,7 +33,8 @@ if ($nivel !== '' && ctype_digit($nivel)) {
     $sql .= ' AND p.nivel >= ?';
     $params[] = (int) $nivel;
 }
-$sql .= ' GROUP BY p.id, u.nombre ORDER BY p.nivel DESC, calificacion DESC, u.nombre';
+$sql .= ' GROUP BY p.id, u.nombre, c.nombre, p.zona, p.descripcion, p.nivel, p.anios_experiencia
+          ORDER BY p.nivel DESC, calificacion DESC, u.nombre';
 
 $st = $pdo->prepare($sql);
 $st->execute($params);

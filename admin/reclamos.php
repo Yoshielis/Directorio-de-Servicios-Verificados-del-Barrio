@@ -18,9 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $st = $pdo->prepare(
         'SELECT * FROM reclamos
-          WHERE id = ? AND estado IN ("abierto","en_revision")'
+          WHERE id = ? AND estado IN (?, ?)'
     );
-    $st->execute([$rid]);
+    $st->execute([$rid, 'abierto', 'en_revision']);
     $r = $st->fetch();
 
     if (!$r) {
@@ -33,15 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($decision === 'reembolsar') {
                 Pago::reembolsar((int) $r['orden_id'], 'Reclamo #' . $rid . ': ' . $resolucion);
-                $pdo->prepare('UPDATE reclamos SET estado = "resuelto", resolucion = ? WHERE id = ?')
-                    ->execute([$resolucion, $rid]);
+                $pdo->prepare('UPDATE reclamos SET estado = ?, resolucion = ? WHERE id = ?')
+                    ->execute(['resuelto', $resolucion, $rid]);
             } elseif ($decision === 'liberar') {
                 Pago::liberar((int) $r['orden_id'], (int) $u['id']);
-                $pdo->prepare('UPDATE reclamos SET estado = "rechazado", resolucion = ? WHERE id = ?')
-                    ->execute([$resolucion, $rid]);
+                $pdo->prepare('UPDATE reclamos SET estado = ?, resolucion = ? WHERE id = ?')
+                    ->execute(['rechazado', $resolucion, $rid]);
             } else {
-                $pdo->prepare('UPDATE reclamos SET estado = "en_revision", resolucion = ? WHERE id = ?')
-                    ->execute([$resolucion, $rid]);
+                $pdo->prepare('UPDATE reclamos SET estado = ?, resolucion = ? WHERE id = ?')
+                    ->execute(['en_revision', $resolucion, $rid]);
             }
 
             $pdo->commit();
@@ -60,7 +60,7 @@ $st = $pdo->query(
        FROM reclamos r
        JOIN usuarios u          ON u.id = r.usuario_id
        LEFT JOIN ordenes_pago o ON o.id = r.orden_id
-      WHERE r.estado IN ("abierto","en_revision")
+      WHERE r.estado IN (\'abierto\',\'en_revision\')
       ORDER BY r.creado_en'
 );
 $reclamos = $st->fetchAll();

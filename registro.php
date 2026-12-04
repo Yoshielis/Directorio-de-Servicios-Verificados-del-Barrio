@@ -55,8 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($datos['rol'] === 'profesional') {
                 $pdo->prepare(
                     'INSERT INTO profesionales (usuario_id, categoria_id, zona, descripcion, anios_experiencia, nivel, estado)
-                     VALUES (?, 1, "Por definir", "Perfil en construcción.", 0, 0, "retirado")'
-                )->execute([$uid]);
+                     VALUES (?, 1, ?, ?, 0, 0, ?)'
+                )->execute([$uid, 'Por definir', 'Perfil en construcción.', 'retirado']);
             }
             header('Location: confirmar.php?pendiente=1&token=' . urlencode($token));
             exit;

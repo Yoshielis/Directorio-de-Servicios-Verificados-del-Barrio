@@ -19,7 +19,7 @@ $st = $pdo->prepare(
        FROM profesionales p
        JOIN usuarios u   ON u.id = p.usuario_id
        JOIN categorias c ON c.id = p.categoria_id
-      WHERE p.id = ? AND p.estado = "publicado"'
+      WHERE p.id = ? AND p.estado = \'publicado\''
 );
 $st->execute([$pid]);
 $prof = $st->fetch();
@@ -58,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->prepare(
                 'INSERT INTO solicitudes (usuario_id, profesional_id, descripcion, direccion, fecha_servicio, metodo_pago, estado)
-                 VALUES (?,?,?,?,?,?,"pendiente")'
-            )->execute([$u['id'], $pid, $descripcion, $direccion, $fecha, $metodo]);
+                 VALUES (?,?,?,?,?,?,?)'
+            )->execute([$u['id'], $pid, $descripcion, $direccion, $fecha, $metodo, 'pendiente']);
 
             $sid = (int) $pdo->lastInsertId();
             $pdo->commit();

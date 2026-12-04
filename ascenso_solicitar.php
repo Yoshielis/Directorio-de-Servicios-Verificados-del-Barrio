@@ -25,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errores += $v->errores();
 
     if (!$errores) {
-        $st = $pdo->prepare('SELECT id FROM ascensos WHERE profesional_id = ? AND estado = "pendiente"');
-        $st->execute([$prof['id']]);
+        $st = $pdo->prepare('SELECT id FROM ascensos WHERE profesional_id = ? AND estado = ?');
+        $st->execute([$prof['id'], 'pendiente']);
         if ($st->fetch()) {
             $errores['general'] = 'Ya tienes una solicitud de ascenso pendiente.';
         } else {
