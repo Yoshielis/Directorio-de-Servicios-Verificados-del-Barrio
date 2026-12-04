@@ -198,7 +198,7 @@ function e(?string $s): string
                 <?php endif; ?>
                 · <?= (int) $p['anios_experiencia'] ?> años
               </span>
-              <a href="<?= e($url) ?>">Ver perfil</a>
+              <a href="perfil_publico.php" <?=e($url) ?>>Ver perfil</a>
             </div>
           </li>
 
