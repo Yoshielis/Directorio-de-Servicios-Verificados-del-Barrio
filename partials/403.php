@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/../src/Auth.php'; ?>
+<?php require __DIR__ . '/../bootstrap.php'; ?>
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Sin permisos · ServiBarrio</title>

@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirSesion();
 
 $u = Auth::usuario();
@@ -17,7 +15,7 @@ $st = $pdo->prepare(
 $st->execute([$sid]);
 $s = $st->fetch();
 if (!$s || ((int) $s['usuario_id'] !== (int) $u['id'] && $u['rol'] !== 'admin')) {
-    http_response_code(403); require __DIR__ . '/partials/403.php'; exit;
+    http_response_code(403); require __DIR__ . '/../partials/403.php'; exit;
 }
 
 $errores = [];
@@ -42,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Abrir reclamo · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
 <main class="panel">

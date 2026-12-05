@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('vecino');
 
 $u   = Auth::usuario();
@@ -26,7 +24,7 @@ $prof = $st->fetch();
 
 if (!$prof) {
     http_response_code(404);
-    require __DIR__ . '/partials/404.php';
+    require __DIR__ . '/../partials/404.php';
     exit;
 }
 
@@ -64,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sid = (int) $pdo->lastInsertId();
             $pdo->commit();
 
-            header('Location: solicitud_detalle.php?id=' . $sid . '&creada=1');
+            header('Location: ' . u('solicitudes/solicitud_detalle.php') . '?id=' . $sid . '&creada=1');
             exit;
         } catch (PDOException $e) {
             $pdo->rollBack();
@@ -79,10 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solicitar servicio · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_vecino.php'; ?>
+<?php require __DIR__ . '/../partials/nav_vecino.php'; ?>
 <main class="panel">
   <h1>Solicitar servicio</h1>
 
@@ -135,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </label>
 
     <button class="btn">Enviar solicitud</button>
-    <a class="btn secundario" href="index.php">Cancelar</a>
+    <a class="btn secundario" href="<?= u('index.php') ?>">Cancelar</a>
   </form>
 </main>
 </body>

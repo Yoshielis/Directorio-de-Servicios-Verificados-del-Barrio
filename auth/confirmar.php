@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::iniciar();
 
 $mensaje = '';
@@ -32,13 +31,13 @@ if (!empty($_GET['token'])) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Confirmación · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="auth">
 <main class="caja-auth">
   <h1><?= $ok ? 'Listo' : 'Confirmación de correo' ?></h1>
   <p class="<?= $ok ? 'exito' : 'aviso' ?>"><?= htmlspecialchars($mensaje) ?></p>
-  <a class="btn" href="login.php">Ir a iniciar sesión</a>
+  <a class="btn" href="<?= u('auth/login.php') ?>">Ir a iniciar sesión</a>
 </main>
 </body>
 </html>

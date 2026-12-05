@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Imagen.php';
+require __DIR__ . '/bootstrap.php';
 Auth::iniciar();
 
 $pdo = Database::get();
@@ -70,11 +68,6 @@ $niveles = [
 
 $u = Auth::usuario();
 
-/** Escapa texto para HTML. */
-function e(?string $s): string
-{
-    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-}
 ?>
 <!doctype html>
 <html lang="es">
@@ -83,26 +76,26 @@ function e(?string $s): string
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ServiBarrio · Servicios de confianza en tu comunidad</title>
   <meta name="description" content="Directorio de servicios de barrio en Panamá. Encuentra electricistas, plomeros, clases y más, con niveles de verificación claros.">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="home">
 
 <header>
-  <a class="marca" href="index.php">ServiBarrio</a>
+  <a class="marca" href="<?= u('index.php') ?>">ServiBarrio</a>
   <nav>
     <?php if ($u): ?>
       <?php if ($u['rol'] === 'vecino'): ?>
-        <a href="mis-solicitudes.php">Mis solicitudes</a>
+        <a href="<?= u('solicitudes/mis-solicitudes.php') ?>">Mis solicitudes</a>
       <?php elseif ($u['rol'] === 'profesional'): ?>
-        <a href="bandeja_solicitudes.php">Mis solicitudes</a>
+        <a href="<?= u('solicitudes/bandeja_solicitudes.php') ?>">Mis solicitudes</a>
       <?php else: ?>
-        <a href="admin/index.php">Panel</a>
+        <a href="<?= u('admin/index.php') ?>">Panel</a>
       <?php endif; ?>
-      <a href="mi-cuenta.php">Mi cuenta</a>
-      <a href="logout.php">Salir</a>
+      <a href="<?= u('perfiles/mi-cuenta.php') ?>">Mi cuenta</a>
+      <a href="<?= u('auth/logout.php') ?>">Salir</a>
     <?php else: ?>
-      <a href="login.php">Iniciar sesión</a>
-      <a class="btn pequeno" href="registro.php">Crear cuenta</a>
+      <a href="<?= u('auth/login.php') ?>">Iniciar sesión</a>
+      <a class="btn pequeno" href="<?= u('auth/registro.php') ?>">Crear cuenta</a>
     <?php endif; ?>
   </nav>
 </header>
@@ -113,7 +106,7 @@ function e(?string $s): string
     <p>Electricistas, plomeros, clases y más. Cada perfil muestra qué tanto hemos comprobado.</p>
   </section>
 
-  <form class="busqueda" method="get" action="index.php" role="search">
+  <form class="busqueda" method="get" action="<?= u('index.php') ?>" role="search">
     <div>
       <label for="q">¿Qué necesitas?</label>
       <input type="search" id="q" name="q" value="<?= e($q) ?>"
@@ -151,7 +144,7 @@ function e(?string $s): string
       <div class="vacio">
         <p><strong>No encontramos perfiles con esos filtros.</strong></p>
         <p>Prueba con otra palabra, cambia la categoría o baja el nivel mínimo.</p>
-        <a class="btn secundario" href="index.php">Ver todos</a>
+        <a class="btn secundario" href="<?= u('index.php') ?>">Ver todos</a>
       </div>
     <?php else: ?>
       <ul class="lista-perfiles">
@@ -159,7 +152,7 @@ function e(?string $s): string
           <?php
             $id     = (int) $p['id'];
             $nivelP = (int) $p['nivel'];
-            $url    = 'perfil_publico.php?id=' . $id;
+            $url    = u('perfiles/perfil_publico.php') . '?id=' . $id;
             $tieneResenas = (int) $p['resenas'] > 0;
           ?>
           <li class="tarjeta">
@@ -211,7 +204,7 @@ function e(?string $s): string
 </main>
 
 <footer>
-  <a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a>
+  <!-- <a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a> -->
   <p style="margin:.5rem 0 0">ServiBarrio · UTP Ingeniería Web</p>
 </footer>
 

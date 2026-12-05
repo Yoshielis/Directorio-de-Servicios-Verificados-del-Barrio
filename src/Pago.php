@@ -38,13 +38,13 @@ final class Pago
         $o = $st->fetch();
         if (!$o) throw new RuntimeException('Orden inexistente.');
         if ($o['metodo'] === 'efectivo') {
-            return 'solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=efectivo';
+            return Auth::baseUrl() . '/solicitudes/solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=efectivo';
         }
 
         $pdo->prepare('UPDATE ordenes_pago SET pasarela = ?, pasarela_id = ? WHERE id = ?')
             ->execute(['sandbox', 'sbx_' . $o['referencia'], $ordenId]);
 
-        return 'pago_simulado.php?orden=' . urlencode($o['referencia']);
+        return Auth::baseUrl() . '/pagos/pago_simulado.php?orden=' . urlencode($o['referencia']);
     }
 
     public static function liberar(int $ordenId, int $quienLibera): bool

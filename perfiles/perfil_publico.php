@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Imagen.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::iniciar();
 
 $pdo = Database::get();
@@ -22,7 +20,7 @@ $p = $st->fetch();
 if (!$p) {
     http_response_code(404);
     $titulo = 'Perfil no encontrado';
-    require __DIR__ . '/partials/404.php';
+    require __DIR__ . '/../partials/404.php';
     exit;
 }
 
@@ -60,9 +58,6 @@ $niveles = [0=>'Sin verificar',1=>'Principiante',2=>'Estudiante',3=>'Técnico ve
 $nivel   = (int) $p['nivel'];
 $u       = Auth::usuario();
 
-function e(?string $s): string {
-    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-}
 ?>
 <!doctype html>
 <html lang="es">
@@ -70,32 +65,32 @@ function e(?string $s): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($p['nombre']) ?> · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
 
 <header>
-  <a class="marca" href="index.php">ServiBarrio</a>
+  <a class="marca" href="<?= u('index.php') ?>">ServiBarrio</a>
   <nav>
     <?php if ($u): ?>
       <?php if ($u['rol'] === 'vecino'): ?>
-        <a href="mis-solicitudes.php">Mis solicitudes</a>
+        <a href="<?= u('solicitudes/mis-solicitudes.php') ?>">Mis solicitudes</a>
       <?php elseif ($u['rol'] === 'profesional'): ?>
-        <a href="bandeja_solicitudes.php">Mis solicitudes</a>
+        <a href="<?= u('solicitudes/bandeja_solicitudes.php') ?>">Mis solicitudes</a>
       <?php else: ?>
-        <a href="admin/index.php">Panel</a>
+        <a href="<?= u('admin/index.php') ?>">Panel</a>
       <?php endif; ?>
-      <a href="mi-cuenta.php">Mi cuenta</a>
-      <a href="logout.php">Salir</a>
+      <a href="<?= u('perfiles/mi-cuenta.php') ?>">Mi cuenta</a>
+      <a href="<?= u('auth/logout.php') ?>">Salir</a>
     <?php else: ?>
-      <a href="login.php">Iniciar sesión</a>
-      <a class="btn pequeno" href="registro.php">Crear cuenta</a>
+      <a href="<?= u('auth/login.php') ?>">Iniciar sesión</a>
+      <a class="btn pequeno" href="<?= u('auth/registro.php') ?>">Crear cuenta</a>
     <?php endif; ?>
   </nav>
 </header>
 
 <main>
-  <p class="migas"><a href="index.php">Inicio</a> › <?= e($p['categoria']) ?> › <?= e($p['nombre']) ?></p>
+  <p class="migas"><a href="<?= u('index.php') ?>">Inicio</a> › <?= e($p['categoria']) ?> › <?= e($p['nombre']) ?></p>
 
   <section class="hero">
     <span class="nivel nivel-<?= $nivel ?>"><?= e($niveles[$nivel] ?? 'Sin verificar') ?></span>
@@ -109,11 +104,11 @@ function e(?string $s): string {
     <p><?= nl2br(e($p['descripcion'])) ?></p>
 
     <?php if ($u && (int) $u['id'] === (int) $p['usuario_id']): ?>
-      <a class="btn secundario" href="mis-servicios.php">Editar mi perfil</a>
+      <a class="btn secundario" href="<?= u('perfiles/mis-servicios.php') ?>">Editar mi perfil</a>
     <?php elseif ($u && $u['rol'] === 'vecino'): ?>
-      <a class="btn" href="solicitud-crear.php?profesional=<?= $id ?>">Solicitar servicio</a>
+      <a class="btn" href="<?= u('solicitudes/solicitud-crear.php') ?>?profesional=<?= $id ?>">Solicitar servicio</a>
     <?php else: ?>
-      <a class="btn" href="login.php?volver=<?= urlencode('perfil_publico.php?id=' . $id) ?>">
+      <a class="btn" href="<?= u('auth/login.php') ?>?volver=<?= urlencode(u('perfiles/perfil_publico.php') . '?id=' . $id) ?>">
         Inicia sesión para solicitar
       </a>
     <?php endif; ?>
@@ -151,7 +146,7 @@ function e(?string $s): string {
               $<?= number_format((float) $s['precio'], 2) ?>
             </strong>
             <?php if ($u && $u['rol'] === 'vecino'): ?>
-              <a class="btn pequeno" href="solicitud-crear.php?profesional=<?= $id ?>">Solicitar</a>
+              <a class="btn pequeno" href="<?= u('solicitudes/solicitud-crear.php') ?>?profesional=<?= $id ?>">Solicitar</a>
             <?php endif; ?>
           </div>
         </li>
@@ -183,7 +178,7 @@ function e(?string $s): string {
 </main>
 
 <footer>
-  <a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a>
+  <!-- <a href="terminos.php">Términos</a> · <a href="privacidad.php">Privacidad</a> -->
   <p style="margin:.5rem 0 0">ServiBarrio · UTP Ingeniería Web</p>
 </footer>
 

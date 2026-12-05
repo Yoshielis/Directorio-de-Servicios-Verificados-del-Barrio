@@ -1,18 +1,16 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Contacto.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::iniciar();
 
 $error = '';
-$volver = $_GET['volver'] ?? $_POST['volver'] ?? 'index.php';
+$volver = $_GET['volver'] ?? $_POST['volver'] ?? u('index.php');
 $volver = str_replace(["\r", "\n", "\0"], '', (string) $volver);
 if ($volver === ''
     || str_starts_with($volver, '//')
     || str_starts_with($volver, '\\')
     || preg_match('#^[a-z][a-z0-9+.-]*:#i', $volver)) {
-    $volver = 'index.php';
+    $volver = u('index.php');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -35,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'email' => $u['email'], 'rol' => $u['rol'],
         ];
         Contacto::auditar((int) $u['id'], 'inicio_sesion');
-        header('Location: ' . ($volver ?: 'index.php'));
+        header('Location: ' . ($volver !== '' ? $volver : u('index.php')));
         exit;
     }
 }
@@ -46,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Iniciar sesión · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="auth">
 <main class="caja-auth">
@@ -59,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <label>Contraseña <input type="password" name="password" required></label>
     <button class="btn">Entrar</button>
   </form>
-  <p>¿No tienes cuenta? <a href="registro.php">Regístrate</a></p>
+  <p>¿No tienes cuenta? <a href="<?= u('auth/registro.php') ?>">Regístrate</a></p>
   <p class="demo">Cuentas demo: vecina@demo.pa · tecnico@demo.pa · admin@demo.pa (Demo1234)</p>
 </main>
 </body>

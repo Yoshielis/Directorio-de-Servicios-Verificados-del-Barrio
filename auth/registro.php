@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::iniciar();
 
 $errores = [];
@@ -58,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      VALUES (?, 1, ?, ?, 0, 0, ?)'
                 )->execute([$uid, 'Por definir', 'Perfil en construcción.', 'retirado']);
             }
-            header('Location: confirmar.php?pendiente=1&token=' . urlencode($token));
+            header('Location: ' . u('auth/confirmar.php') . '?pendiente=1&token=' . urlencode($token));
             exit;
         }
     }
@@ -70,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Crear cuenta · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="auth">
 <main class="caja-auth">
@@ -117,13 +115,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <label class="check">
       <input type="checkbox" name="terminos" <?= isset($_POST['terminos'])?'checked':'' ?>>
-      Acepto los <a href="terminos.php" target="_blank">términos</a> y la <a href="privacidad.php" target="_blank">política de privacidad</a>
+      Acepto los <a href="<?= u('docs/legal.md') ?>" target="_blank">términos</a> y la <a href="<?= u('docs/legal.md') ?>" target="_blank">política de privacidad</a>
       <?php if (isset($errores['terminos'])): ?><em class="error"><?= $errores['terminos'] ?></em><?php endif; ?>
     </label>
 
     <button class="btn">Crear cuenta</button>
   </form>
-  <p>¿Ya tienes cuenta? <a href="login.php">Inicia sesión</a></p>
+  <p>¿Ya tienes cuenta? <a href="<?= u('auth/login.php') ?>">Inicia sesión</a></p>
 </main>
 </body>
 </html>

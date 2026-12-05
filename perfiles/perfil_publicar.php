@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('profesional');
 
 $u = Auth::usuario();
@@ -11,7 +9,7 @@ $pdo = Database::get();
 $st = $pdo->prepare('SELECT * FROM profesionales WHERE usuario_id = ?');
 $st->execute([$u['id']]);
 $prof = $st->fetch();
-if (!$prof) { http_response_code(404); require __DIR__ . '/partials/404.php'; exit; }
+if (!$prof) { http_response_code(404); require __DIR__ . '/../partials/404.php'; exit; }
 
 $categorias = $pdo->query('SELECT id, nombre FROM categorias WHERE activa = 1 ORDER BY nombre')->fetchAll();
 $errores = [];
@@ -39,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     acepta_solicitudes = ?, estado = \'publicado\'
               WHERE usuario_id = ?'
         )->execute([$cat, $zona, $desc, $anios, $acepta, $u['id']]);
-        header('Location: perfil_publicar.php?guardado=1');
+        header('Location: ' . u('perfiles/perfil_publicar.php') . '?guardado=1');
         exit;
     }
 }
@@ -50,10 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mi perfil profesional · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_profesional.php'; ?>
+<?php require __DIR__ . '/../partials/nav_profesional.php'; ?>
 <main class="panel">
   <h1>Mi perfil profesional</h1>
   <?php if (isset($_GET['guardado'])): ?><p class="exito">Perfil guardado y publicado.</p><?php endif; ?>
@@ -85,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </form>
 
   <p class="nota">Tu nivel actual es <strong><?= (int) $prof['nivel'] ?></strong>.
-    <a href="ascenso_solicitar.php">Solicitar ascenso de nivel</a></p>
+    <a href="<?= u('solicitudes/ascenso_solicitar.php') ?>">Solicitar ascenso de nivel</a></p>
 </main>
 </body>
 </html>

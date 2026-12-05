@@ -2,11 +2,11 @@
 $u = Auth::usuario();
 ?>
 <header class="cabecera">
-  <a class="marca" href="index.php">ServiBarrio</a>
+  <a class="marca" href="<?= u('index.php') ?>">ServiBarrio</a>
   <nav class="nav-publica">
-    <a href="index.php">Buscar</a>
-    <a href="mis-solicitudes.php">Mis solicitudes</a>
-    <a href="mi-cuenta.php">Mi cuenta</a>
-    <a href="logout.php">Salir</a>
+    <a href="<?= u('index.php') ?>">Buscar</a>
+    <a href="<?= u('solicitudes/mis-solicitudes.php') ?>">Mis solicitudes</a>
+    <a href="<?= u('perfiles/mi-cuenta.php') ?>">Mi cuenta</a>
+    <a href="<?= u('auth/logout.php') ?>">Salir</a>
   </nav>
 </header>

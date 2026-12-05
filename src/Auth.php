@@ -25,23 +25,24 @@ final class Auth
     /** Carpeta base de la app, sin barra final. Funciona en raíz y subcarpeta. */
     public static function baseUrl(): string
     {
-        $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
-        $dir = rtrim(dirname($scriptName), '/\\');
+        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+        $dir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
         if ($dir === '.' || $dir === '') {
             return '';
         }
-        // Las vistas en admin/ siguen teniendo la app en la carpeta padre.
-        if (str_ends_with($dir, '/admin')) {
-            $dir = substr($dir, 0, -strlen('/admin'));
+        // Todos los entry points viven en la raíz o un nivel dentro de estas carpetas.
+        $subdirs = ['admin', 'auth', 'pagos', 'perfiles', 'solicitudes', 'reclamos', 'api', 'cron', 'partials'];
+        if (in_array(basename($dir), $subdirs, true)) {
+            $dir = rtrim(str_replace('\\', '/', dirname($dir)), '/');
         }
-        return $dir;
+        return ($dir === '.' || $dir === '/') ? '' : $dir;
     }
 
     public static function exigirSesion(): void
     {
         if (!self::usuario()) {
-            $volver = $_SERVER['REQUEST_URI'] ?? 'index.php';
-            header('Location: ' . self::baseUrl() . '/login.php?volver=' . urlencode($volver));
+            $volver = $_SERVER['REQUEST_URI'] ?? self::baseUrl() . '/index.php';
+            header('Location: ' . self::baseUrl() . '/auth/login.php?volver=' . urlencode($volver));
             exit;
         }
     }

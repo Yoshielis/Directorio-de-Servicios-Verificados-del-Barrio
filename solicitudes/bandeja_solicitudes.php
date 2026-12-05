@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('profesional');
 
 $u = Auth::usuario();
@@ -10,7 +9,7 @@ $pdo = Database::get();
 $st = $pdo->prepare('SELECT id FROM profesionales WHERE usuario_id = ?');
 $st->execute([$u['id']]);
 $profId = (int) $st->fetchColumn();
-if (!$profId) { header('Location: perfil_publicar.php'); exit; }
+if (!$profId) { header('Location: ' . u('perfiles/perfil_publicar.php')); exit; }
 
 $filtro = $_GET['estado'] ?? 'pendiente';
 $validos = ['pendiente','aceptada','completada','cancelada','todas'];
@@ -33,10 +32,10 @@ $solicitudes = $st->fetchAll();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bandeja · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_profesional.php'; ?>
+<?php require __DIR__ . '/../partials/nav_profesional.php'; ?>
 <main class="panel">
   <h1>Bandeja de solicitudes</h1>
   <nav class="filtros">
@@ -51,7 +50,7 @@ $solicitudes = $st->fetchAll();
     <ul class="lista-solicitudes">
       <?php foreach ($solicitudes as $s): ?>
         <li>
-          <a href="solicitud_detalle.php?id=<?= (int) $s['id'] ?>">
+          <a href="<?= u('solicitudes/solicitud_detalle.php') ?>?id=<?= (int) $s['id'] ?>">
             <strong><?= htmlspecialchars($s['vecino']) ?></strong>
             <span class="estado estado-<?= $s['estado'] ?>"><?= $s['estado'] ?></span>
             <p><?= htmlspecialchars(mb_strimwidth($s['descripcion'], 0, 100, '…')) ?></p>

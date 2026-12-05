@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Pago.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('vecino');
 
 $u = Auth::usuario();
@@ -17,10 +15,10 @@ $st = $pdo->prepare(
 $st->execute([$ref]);
 $o = $st->fetch();
 if (!$o || (int) $o['usuario_id'] !== (int) $u['id']) {
-    http_response_code(404); require __DIR__ . '/partials/404.php'; exit;
+    http_response_code(404); require __DIR__ . '/../partials/404.php'; exit;
 }
 if ($o['estado'] !== 'pendiente') {
-    header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id']);
+    header('Location: ' . u('solicitudes/solicitud_detalle.php') . '?id=' . (int) $o['solicitud_id']);
     exit;
 }
 

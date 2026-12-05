@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Contacto.php';
+require __DIR__ . '/../bootstrap.php';
 
 Auth::exigirSesion();
 $u = Auth::usuario();
@@ -33,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Confirmar cambio · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="auth">
 <main class="caja-auth">
@@ -41,11 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
   <?php if ($listo): ?>
     <p class="exito">Listo, tu dato quedó actualizado.</p>
-    <a class="btn" href="mi-cuenta.php">Ir a Mi cuenta</a>
+    <a class="btn" href="<?= u('perfiles/mi-cuenta.php') ?>">Ir a Mi cuenta</a>
 
   <?php elseif (!$pend): ?>
     <p class="error">No tienes ningún cambio pendiente o el código venció.</p>
-    <a class="btn secundario" href="mi-cuenta.php">Volver</a>
+    <a class="btn secundario" href="<?= u('perfiles/mi-cuenta.php') ?>">Volver</a>
 
   <?php else: ?>
     <p>Enviamos un código a <strong><?= htmlspecialchars($pend['valor_nuevo']) ?></strong>
@@ -61,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <input name="codigo" inputmode="numeric" maxlength="6" pattern="\d{6}" required autofocus>
       </label>
       <button class="btn">Confirmar</button>
-      <a class="btn secundario" href="mi-cuenta.php">Cancelar</a>
+      <a class="btn secundario" href="<?= u('perfiles/mi-cuenta.php') ?>">Cancelar</a>
     </form>
   <?php endif; ?>
 </main>

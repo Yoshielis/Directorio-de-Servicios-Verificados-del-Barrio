@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
-require __DIR__ . '/src/Imagen.php';
+require __DIR__ . '/../bootstrap.php';
 
 Auth::exigirRol('profesional');
 $u = Auth::usuario();
@@ -14,7 +11,7 @@ $st->execute([$u['id']]);
 $profesionalId = (int) $st->fetchColumn();
 if ($profesionalId === 0) {
     http_response_code(404);
-    require __DIR__ . '/partials/404.php';
+    require __DIR__ . '/../partials/404.php';
     exit;
 }
 
@@ -71,10 +68,6 @@ $items = $pdo->prepare(
 $items->execute([$profesionalId]);
 $portafolio = $items->fetchAll();
 
-function pe(?string $s): string
-{
-    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-}
 ?>
 <!doctype html>
 <html lang="es">
@@ -82,34 +75,34 @@ function pe(?string $s): string
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Portafolio · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_profesional.php'; ?>
+<?php require __DIR__ . '/../partials/nav_profesional.php'; ?>
 <main class="panel">
   <h1>Portafolio</h1>
   <p class="nota">Agrega trabajos y fotos. Puedes subir JPG, PNG, WebP o GIF (máx. 5 MB) o pegar una URL https.</p>
 
-  <?php if ($aviso): ?><p class="exito"><?= pe($aviso) ?></p><?php endif; ?>
-  <?php foreach ($errores as $e): ?><p class="error"><?= pe($e) ?></p><?php endforeach; ?>
+  <?php if ($aviso): ?><p class="exito"><?= e($aviso) ?></p><?php endif; ?>
+  <?php foreach ($errores as $e): ?><p class="error"><?= e($e) ?></p><?php endforeach; ?>
 
   <section class="tarjeta">
     <form method="post" enctype="multipart/form-data" class="formulario">
       <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
       <label>Título del trabajo
-        <input name="titulo" required minlength="3" value="<?= pe($_POST['titulo'] ?? '') ?>">
+        <input name="titulo" required minlength="3" value="<?= e($_POST['titulo'] ?? '') ?>">
       </label>
       <label>Descripción
-        <textarea name="descripcion" rows="4"><?= pe($_POST['descripcion'] ?? '') ?></textarea>
+        <textarea name="descripcion" rows="4"><?= e($_POST['descripcion'] ?? '') ?></textarea>
       </label>
       <label>Subir imagen
         <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif">
       </label>
       <label>O pegar URL de imagen (https://...)
-        <input type="url" name="imagen_url" value="<?= pe($_POST['imagen_url'] ?? '') ?>">
+        <input type="url" name="imagen_url" value="<?= e($_POST['imagen_url'] ?? '') ?>">
       </label>
       <label>Texto alternativo (accesibilidad)
-        <input name="texto_alt" maxlength="160" value="<?= pe($_POST['texto_alt'] ?? '') ?>">
+        <input name="texto_alt" maxlength="160" value="<?= e($_POST['texto_alt'] ?? '') ?>">
       </label>
       <button class="btn">Agregar al portafolio</button>
     </form>
@@ -123,10 +116,10 @@ function pe(?string $s): string
       <?php foreach ($portafolio as $item): ?>
         <li class="tarjeta">
           <?php if (!empty($item['imagen'])): ?>
-            <img src="<?= pe(Imagen::url($item['imagen'])) ?>" alt="<?= pe($item['texto_alt'] ?? $item['titulo']) ?>" loading="lazy">
+            <img src="<?= e(Imagen::url($item['imagen'])) ?>" alt="<?= e($item['texto_alt'] ?? $item['titulo']) ?>" loading="lazy">
           <?php endif; ?>
-          <h3><?= pe($item['titulo']) ?></h3>
-          <p class="resumen"><?= pe($item['descripcion'] ?? '') ?></p>
+          <h3><?= e($item['titulo']) ?></h3>
+          <p class="resumen"><?= e($item['descripcion'] ?? '') ?></p>
         </li>
       <?php endforeach; ?>
     </ul>

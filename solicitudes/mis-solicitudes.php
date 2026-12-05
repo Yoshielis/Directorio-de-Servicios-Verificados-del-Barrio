@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('vecino');
 
 $u = Auth::usuario();
@@ -25,14 +24,14 @@ $solicitudes = $st->fetchAll();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mis solicitudes · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_vecino.php'; ?>
+<?php require __DIR__ . '/../partials/nav_vecino.php'; ?>
 <main class="panel">
   <h1>Mis solicitudes</h1>
   <?php if (!$solicitudes): ?>
-    <p class="vacio">Aún no has hecho solicitudes. <a href="index.php">Busca un profesional</a>.</p>
+    <p class="vacio">Aún no has hecho solicitudes. <a href="<?= u('index.php') ?>">Busca un profesional</a>.</p>
   <?php else: ?>
     <table class="tabla">
       <thead><tr><th>Profesional</th><th>Descripción</th><th>Estado</th><th>Pago</th><th></th></tr></thead>
@@ -43,7 +42,7 @@ $solicitudes = $st->fetchAll();
           <td><?= htmlspecialchars(mb_strimwidth($s['descripcion'], 0, 60, '…')) ?></td>
           <td><span class="estado estado-<?= $s['estado'] ?>"><?= $s['estado'] ?></span></td>
           <td><?= $s['estado_pago'] ? htmlspecialchars($s['estado_pago']) : '—' ?></td>
-          <td><a href="solicitud_detalle.php?id=<?= (int) $s['id'] ?>">Ver</a></td>
+          <td><a href="<?= u('solicitudes/solicitud_detalle.php') ?>?id=<?= (int) $s['id'] ?>">Ver</a></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

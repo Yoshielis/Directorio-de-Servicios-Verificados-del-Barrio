@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Pago.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('vecino');
 
 $u = Auth::usuario();
@@ -17,13 +15,13 @@ $st = $pdo->prepare(
 $st->execute([$ordenId]);
 $o = $st->fetch();
 if (!$o || (int) $o['usuario_id'] !== (int) $u['id']) {
-    http_response_code(404); require __DIR__ . '/partials/404.php'; exit;
+    http_response_code(404); require __DIR__ . '/../partials/404.php'; exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::validarCsrf($_POST['csrf'] ?? null);
     Pago::liberar($ordenId, (int) $u['id']);
-    header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&liberado=1');
+    header('Location: ' . u('solicitudes/solicitud_detalle.php') . '?id=' . (int) $o['solicitud_id'] . '&liberado=1');
     exit;
 }
 ?>
@@ -33,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Liberar pago · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="auth">
 <main class="caja-auth">
@@ -42,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <form method="post">
     <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
     <button class="btn">Sí, liberar el pago</button>
-    <a class="btn secundario" href="solicitud_detalle.php?id=<?= (int) $o['solicitud_id'] ?>">Volver</a>
+    <a class="btn secundario" href="<?= u('solicitudes/solicitud_detalle.php') ?>?id=<?= (int) $o['solicitud_id'] ?>">Volver</a>
   </form>
 </main>
 </body>

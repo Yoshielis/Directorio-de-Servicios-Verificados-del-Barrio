@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('profesional');
 
 $u = Auth::usuario();
@@ -10,7 +8,7 @@ $pdo = Database::get();
 $st = $pdo->prepare('SELECT * FROM profesionales WHERE usuario_id = ?');
 $st->execute([$u['id']]);
 $prof = $st->fetch();
-if (!$prof) { header('Location: perfil_publicar.php'); exit; }
+if (!$prof) { header('Location: ' . u('perfiles/perfil_publicar.php')); exit; }
 
 $errores = [];
 $aviso = '';
@@ -48,10 +46,10 @@ $niveles = [1=>'Principiante',2=>'Estudiante',3=>'Técnico verificado',4=>'Espec
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solicitar ascenso · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_profesional.php'; ?>
+<?php require __DIR__ . '/../partials/nav_profesional.php'; ?>
 <main class="panel">
   <h1>Solicitar ascenso de nivel</h1>
   <p>Nivel actual: <strong><?= (int) $prof['nivel'] ?> · <?= $niveles[(int) $prof['nivel']] ?? 'Sin verificar' ?></strong></p>

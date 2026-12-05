@@ -1,8 +1,7 @@
 <?php
 //ejecutar una vez al día
 declare(strict_types=1);
-require __DIR__ . '/../src/Database.php';
-require __DIR__ . '/../src/Pago.php';
+require __DIR__ . '/../bootstrap.php';
 
 $pdo = Database::get();
 $vencidas = $pdo->query(

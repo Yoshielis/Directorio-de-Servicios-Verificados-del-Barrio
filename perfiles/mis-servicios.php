@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('profesional');
 
 $u = Auth::usuario();
@@ -10,7 +8,7 @@ $pdo = Database::get();
 $st = $pdo->prepare('SELECT id FROM profesionales WHERE usuario_id = ?');
 $st->execute([$u['id']]);
 $profId = (int) $st->fetchColumn();
-if (!$profId) { header('Location: perfil_publicar.php'); exit; }
+if (!$profId) { header('Location: ' . u('perfiles/perfil_publicar.php')); exit; }
 
 $errores = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -53,10 +51,10 @@ $servicios = $st->fetchAll();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mis servicios · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
-<?php require __DIR__ . '/partials/nav_profesional.php'; ?>
+<?php require __DIR__ . '/../partials/nav_profesional.php'; ?>
 <main class="panel">
   <h1>Mis servicios</h1>
   <?php foreach ($errores as $e): ?><p class="error"><?= htmlspecialchars($e) ?></p><?php endforeach; ?>

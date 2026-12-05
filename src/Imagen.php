@@ -47,7 +47,7 @@ final class Imagen
         if (preg_match('#^https?://#i', $src) || str_starts_with($src, '/')) {
             return $src;
         }
-        return $src;
+        return Auth::baseUrl() . '/' . ltrim($src, '/');
     }
 
     /**

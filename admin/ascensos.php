@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/../src/Database.php';
-require __DIR__ . '/../src/Auth.php';
-require __DIR__ . '/../src/Contacto.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('admin');
 
 $u = Auth::usuario();
@@ -49,7 +47,7 @@ $pendientes = $st->fetchAll();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ascensos · ServiBarrio</title>
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
 <?php require __DIR__ . '/../partials/nav_admin.php'; ?>

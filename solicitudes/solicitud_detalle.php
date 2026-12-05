@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Pago.php';
-require __DIR__ . '/src/Imagen.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirSesion();
 
 $u = Auth::usuario();
@@ -23,12 +20,12 @@ $st = $pdo->prepare(
 );
 $st->execute([$id]);
 $s = $st->fetch();
-if (!$s) { http_response_code(404); require __DIR__ . '/partials/404.php'; exit; }
+if (!$s) { http_response_code(404); require __DIR__ . '/../partials/404.php'; exit; }
 
 $esVecino = (int) $s['usuario_id'] === (int) $u['id'];
 $esProf   = (int) $s['prof_uid'] === (int) $u['id'];
 $esAdmin  = $u['rol'] === 'admin';
-if (!$esVecino && !$esProf && !$esAdmin) { http_response_code(403); require __DIR__ . '/partials/403.php'; exit; }
+if (!$esVecino && !$esProf && !$esAdmin) { http_response_code(403); require __DIR__ . '/../partials/403.php'; exit; }
 
 $aviso = '';
 $error = '';
@@ -39,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($accion === 'pagar' && $esVecino && !$s['orden_id'] && $s['monto_acordado'] !== null) {
         $o = Pago::crearOrden($id, (float) $s['monto_acordado'], $s['metodo_pago']);
-        header('Location: pago_iniciar.php?orden=' . urlencode($o['referencia']));
+        header('Location: ' . u('pagos/pago_iniciar.php') . '?orden=' . urlencode($o['referencia']));
         exit;
     }
 
@@ -110,13 +107,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solicitud #<?= $id ?> · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
 <?php
-if ($esProf)      require __DIR__ . '/partials/nav_profesional.php';
-elseif ($esAdmin) require __DIR__ . '/partials/nav_admin.php';
-else              require __DIR__ . '/partials/nav_vecino.php';
+if ($esProf)      require __DIR__ . '/../partials/nav_profesional.php';
+elseif ($esAdmin) require __DIR__ . '/../partials/nav_admin.php';
+else              require __DIR__ . '/../partials/nav_vecino.php';
 ?>
 <main class="panel">
   <h1>Solicitud #<?= $id ?></h1>
@@ -185,7 +182,7 @@ else              require __DIR__ . '/partials/nav_vecino.php';
 
   <?php if ($s['estado_pago'] === 'retenido' && $esVecino): ?>
     <p class="nota">El dinero queda retenido por ServiBarrio hasta que confirmes que el trabajo está hecho.
-      Si algo sale mal, abre un <a href="reclamo_abrir.php?solicitud=<?= $id ?>">reclamo</a>.</p>
+      Si algo sale mal, abre un <a href="<?= u('reclamos/reclamo_abrir.php') ?>?solicitud=<?= $id ?>">reclamo</a>.</p>
   <?php endif; ?>
 </main>
 </body>

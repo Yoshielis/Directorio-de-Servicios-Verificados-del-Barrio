@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/../src/Database.php';
-require __DIR__ . '/../src/Auth.php';
-require __DIR__ . '/../src/Validador.php';
+require __DIR__ . '/../bootstrap.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');

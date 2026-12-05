@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Pago.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirRol('vecino');
 
 $u = Auth::usuario();
@@ -17,7 +15,7 @@ $st = $pdo->prepare(
 $st->execute([$ref]);
 $o = $st->fetch();
 if (!$o || (int) $o['usuario_id'] !== (int) $u['id']) {
-    http_response_code(404); require __DIR__ . '/partials/404.php'; exit;
+    http_response_code(404); require __DIR__ . '/../partials/404.php'; exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,10 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             throw $e;
         }
-        header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=ok');
+        header('Location: ' . u('solicitudes/solicitud_detalle.php') . '?id=' . (int) $o['solicitud_id'] . '&pago=ok');
     } else {
         $pdo->prepare('UPDATE ordenes_pago SET estado = ? WHERE id = ?')->execute(['cancelado', $o['id']]);
-        header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=fallido');
+        header('Location: ' . u('solicitudes/solicitud_detalle.php') . '?id=' . (int) $o['solicitud_id'] . '&pago=fallido');
     }
     exit;
 }
@@ -52,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pago · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body class="auth">
 <main class="caja-auth">

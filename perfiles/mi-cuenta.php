@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/src/Database.php';
-require __DIR__ . '/src/Auth.php';
-require __DIR__ . '/src/Validador.php';
-require __DIR__ . '/src/Contacto.php';
+require __DIR__ . '/../bootstrap.php';
 Auth::exigirSesion();
 
 $u = Auth::usuario();
@@ -99,12 +96,12 @@ $historial = $st->fetchAll();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mi cuenta · ServiBarrio</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
 </head>
 <body>
 <header class="cabecera">
-  <a class="marca" href="index.php">ServiBarrio</a>
-  <nav class="nav-publica"><a href="logout.php">Salir</a></nav>
+  <a class="marca" href="<?= u('index.php') ?>">ServiBarrio</a>
+  <nav class="nav-publica"><a href="<?= u('auth/logout.php') ?>">Salir</a></nav>
 </header>
 
 <main class="cuenta">
