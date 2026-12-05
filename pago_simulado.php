@@ -24,7 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Auth::validarCsrf($_POST['csrf'] ?? null);
     $resultado = $_POST['resultado'] ?? 'aprobado';
 
-    if ($resultado === 'aprobado' && $o['estado'] === 'pendiente') {
+    // La orden solo se puede resolver una vez; reenviar el formulario no debe
+    // cancelar un pago ya retenido ni volver a mover dinero.
+    if ($o['estado'] !== 'pendiente') {
+        header('Location: solicitud_detalle.php?id=' . (int) $o['solicitud_id']);
+        exit;
+    }
+
+    if ($resultado === 'aprobado') {
         $pdo->beginTransaction();
         try {
             $pdo->prepare('UPDATE ordenes_pago SET estado = "retenido", retenido_en = NOW() WHERE id = ?')

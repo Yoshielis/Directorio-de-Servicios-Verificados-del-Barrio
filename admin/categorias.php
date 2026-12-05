@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($accion === 'crear') {
         $nombre = trim($_POST['nombre'] ?? '');
-        $v = (new Validador())->requerido('nombre', $nombre)->minimo('nombre', $nombre, 3);
+        $v = (new Validador())->requerido('nombre', $nombre)->minimo('nombre', $nombre, 3)
+            ->maximo('nombre', $nombre, 80);
         $errores += $v->errores();
         if (!$errores) {
             try {

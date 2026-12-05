@@ -13,7 +13,7 @@ $profId = (int) $st->fetchColumn();
 if (!$profId) { header('Location: perfil_publicar.php'); exit; }
 
 $filtro = $_GET['estado'] ?? 'pendiente';
-$validos = ['pendiente','aceptada','completada','cancelada','todas'];
+$validos = ['pendiente','aceptada','rechazada','completada','cancelada','todas'];
 if (!in_array($filtro, $validos, true)) $filtro = 'pendiente';
 
 $sql = 'SELECT s.*, u.nombre AS vecino FROM solicitudes s
@@ -40,7 +40,7 @@ $solicitudes = $st->fetchAll();
 <main class="panel">
   <h1>Bandeja de solicitudes</h1>
   <nav class="filtros">
-    <?php foreach (['pendiente'=>'Pendientes','aceptada'=>'Aceptadas','completada'=>'Completadas','cancelada'=>'Canceladas','todas'=>'Todas'] as $k=>$lbl): ?>
+    <?php foreach (['pendiente'=>'Pendientes','aceptada'=>'Aceptadas','rechazada'=>'Rechazadas','completada'=>'Completadas','cancelada'=>'Canceladas','todas'=>'Todas'] as $k=>$lbl): ?>
       <a href="?estado=<?= $k ?>" class="<?= $filtro===$k?'activo':'' ?>"><?= $lbl ?></a>
     <?php endforeach; ?>
   </nav>

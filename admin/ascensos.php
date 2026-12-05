@@ -2,46 +2,40 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/Auth.php';
-require __DIR__ . '/../src/Contacto.php';
 Auth::exigirRol('admin');
 
-$u = Auth::usuario();
 $pdo = Database::get();
-$aviso = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    Auth::validarCsrf($_POST['csrf'] ?? null);
-    $aid = (int) ($_POST['id'] ?? 0);
-    $decision = $_POST['decision'] ?? '';
-    $nota = trim($_POST['nota'] ?? '');
-
-    $st = $pdo->prepare('SELECT * FROM ascensos WHERE id = ? AND estado = "pendiente"');
-    $st->execute([$aid]);
-    $a = $st->fetch();
-
-    if ($a && in_array($decision, ['aprobado','rechazado'], true)) {
-        $pdo->beginTransaction();
-        $pdo->prepare(
-            'UPDATE ascensos SET estado = ?, revisado_por = ?, revisado_en = NOW(), nota_admin = ? WHERE id = ?'
-        )->execute([$decision, $u['id'], $nota, $aid]);
-
-        if ($decision === 'aprobado') {
-            $pdo->prepare('UPDATE profesionales SET nivel = ?, nivel_actualizado_en = CURDATE() WHERE id = ?')
-                ->execute([(int) $a['nivel_solicitado'], (int) $a['profesional_id']]);
-        }
-        $pdo->commit();
-        Contacto::auditar((int) $u['id'], 'ascenso_' . $decision, 'ascenso ' . $aid);
-        $aviso = 'Ascenso ' . $decision . '.';
-    }
-}
+$aviso = $_GET['aviso'] ?? '';
 
 $st = $pdo->query(
-    'SELECT a.*, u.nombre, p.nivel AS nivel_actual FROM ascensos a
+    'SELECT a.id, a.nivel_solicitado, a.creado_en,
+            p.id AS profesional_id, p.nivel AS nivel_actual, p.zona,
+            u.nombre, c.nombre AS categoria,
+            (SELECT COUNT(*) FROM ascensos_archivos x WHERE x.ascenso_id = a.id) AS archivos
+       FROM ascensos a
        JOIN profesionales p ON p.id = a.profesional_id
        JOIN usuarios u      ON u.id = p.usuario_id
-      WHERE a.estado = "pendiente" ORDER BY a.creado_en'
+       LEFT JOIN categorias c ON c.id = p.categoria_id
+      WHERE a.estado = "pendiente"
+      ORDER BY a.creado_en ASC'
 );
 $pendientes = $st->fetchAll();
+
+$st = $pdo->query(
+    'SELECT a.*, u.nombre FROM ascensos a
+       JOIN profesionales p ON p.id = a.profesional_id
+       JOIN usuarios u      ON u.id = p.usuario_id
+      WHERE a.estado <> "pendiente"
+      ORDER BY a.revisado_en DESC, a.id DESC LIMIT 15'
+);
+$revisados = $st->fetchAll();
+
+$niveles = [0=>'Sin verificar',1=>'Principiante',2=>'Estudiante',3=>'Técnico verificado',4=>'Especialista'];
+
+function e(?string $s): string
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+}
 ?>
 <!doctype html>
 <html lang="es">
@@ -55,27 +49,64 @@ $pendientes = $st->fetchAll();
 <?php require __DIR__ . '/../partials/nav_admin.php'; ?>
 <main class="panel">
   <h1>Ascensos pendientes</h1>
-  <?php if ($aviso): ?><p class="exito"><?= htmlspecialchars($aviso) ?></p><?php endif; ?>
+
+  <?php if ($aviso !== ''): ?><p class="exito"><?= e($aviso) ?></p><?php endif; ?>
 
   <?php if (!$pendientes): ?>
     <p class="vacio">No hay solicitudes de ascenso pendientes.</p>
   <?php else: ?>
-    <ul class="lista-ascensos">
-      <?php foreach ($pendientes as $a): ?>
-        <li>
-          <h2><?= htmlspecialchars($a['nombre']) ?></h2>
-          <p>Nivel actual <?= (int) $a['nivel_actual'] ?> → solicita <?= (int) $a['nivel_solicitado'] ?></p>
-          <p><?= nl2br(htmlspecialchars($a['justificacion'])) ?></p>
-          <form method="post">
-            <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
-            <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
-            <label>Nota <input name="nota" maxlength="255"></label>
-            <button class="btn" name="decision" value="aprobado">Aprobar</button>
-            <button class="btn secundario" name="decision" value="rechazado">Rechazar</button>
-          </form>
-        </li>
-      <?php endforeach; ?>
-    </ul>
+    <div class="tabla-scroll">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Técnico</th>
+            <th>Categoría / Zona</th>
+            <th>Nivel</th>
+            <th>Adjuntos</th>
+            <th>Fecha</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($pendientes as $a): ?>
+          <tr>
+            <td><strong><?= e($a['nombre']) ?></strong></td>
+            <td><?= e($a['categoria'] ?? 'Sin categoría') ?> · <?= e($a['zona']) ?></td>
+            <td>
+              <?= (int) $a['nivel_actual'] ?> (<?= e($niveles[(int) $a['nivel_actual']] ?? '—') ?>)
+              <span class="flecha">→</span>
+              <strong><?= (int) $a['nivel_solicitado'] ?> (<?= e($niveles[(int) $a['nivel_solicitado']] ?? '—') ?>)</strong>
+            </td>
+            <td><?= (int) $a['archivos'] > 0 ? (int) $a['archivos'] . ' archivo(s)' : '—' ?></td>
+            <td><?= e(date('d/m/Y', strtotime($a['creado_en']))) ?></td>
+            <td><a class="btn" href="ascenso_detalle.php?id=<?= (int) $a['id'] ?>">Ver detalles</a></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+
+  <h2>Revisados recientemente</h2>
+  <?php if (!$revisados): ?>
+    <p class="vacio">Aún no se ha revisado ningún ascenso.</p>
+  <?php else: ?>
+    <div class="tabla-scroll">
+      <table class="tabla">
+        <thead><tr><th>Técnico</th><th>Nivel</th><th>Decisión</th><th>Motivo</th><th>Fecha</th></tr></thead>
+        <tbody>
+        <?php foreach ($revisados as $r): ?>
+          <tr>
+            <td><?= e($r['nombre']) ?></td>
+            <td><?= (int) $r['nivel_solicitado'] ?></td>
+            <td><span class="estado estado-<?= e($r['estado']) ?>"><?= e(ucfirst($r['estado'])) ?></span></td>
+            <td><?= e($r['nota_admin'] ?? '—') ?></td>
+            <td><?= $r['revisado_en'] ? e(date('d/m/Y', strtotime($r['revisado_en']))) : '—' ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
   <?php endif; ?>
 </main>
 </body>

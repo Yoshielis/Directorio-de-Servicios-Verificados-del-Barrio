@@ -40,10 +40,12 @@ try {
         case 'auth':
             if ($metodo !== 'POST') responder(405, ['error' => 'Método no permitido.']);
             $d = entrada();
+            $email = is_string($d['email'] ?? null) ? $d['email'] : '';
+            $password = is_string($d['password'] ?? null) ? $d['password'] : '';
             $st = $pdo->prepare('SELECT id, password_hash, activo, email_confirmado FROM usuarios WHERE email = ?');
-            $st->execute([$d['email'] ?? '']);
+            $st->execute([$email]);
             $u = $st->fetch();
-            if (!$u || !password_verify($d['password'] ?? '', $u['password_hash'])) {
+            if (!$u || !password_verify($password, $u['password_hash'])) {
                 responder(401, ['error' => 'Credenciales inválidas.']);
             }
             if (!$u['activo'] || !$u['email_confirmado']) {
@@ -87,12 +89,13 @@ try {
                        FROM profesionales p
                        JOIN usuarios u   ON u.id = p.usuario_id
                        JOIN categorias c ON c.id = p.categoria_id
-                      WHERE p.id = ?'
+                      WHERE p.id = ? AND p.estado = "publicado"
+                        AND u.activo = 1 AND u.email_confirmado = 1'
                 );
                 $st->execute([$id]);
                 $p = $st->fetch();
                 if (!$p) responder(404, ['error' => 'Profesional no encontrado.']);
-                $sv = $pdo->prepare('SELECT id, titulo, precio, activo FROM servicios WHERE profesional_id = ?');
+                $sv = $pdo->prepare('SELECT id, titulo, precio, activo FROM servicios WHERE profesional_id = ? AND activo = 1');
                 $sv->execute([$id]);
                 $p['servicios'] = $sv->fetchAll();
                 responder(200, ['data' => $p]);
@@ -138,20 +141,24 @@ try {
             if ($metodo === 'POST') {
                 if ($auth['rol'] !== 'vecino') responder(403, ['error' => 'Solo un vecino puede crear solicitudes.']);
                 $d = entrada();
+                $pid = filter_var($d['profesional_id'] ?? null, FILTER_VALIDATE_INT);
+                $descripcion = is_string($d['descripcion'] ?? null) ? trim($d['descripcion']) : '';
                 $v = (new Validador())
-                    ->requerido('profesional_id', (string) ($d['profesional_id'] ?? ''))
-                    ->requerido('descripcion', $d['descripcion'] ?? '')
-                    ->minimo('descripcion', $d['descripcion'] ?? '', 20);
+                    ->requerido('profesional_id', $pid ? (string) $pid : '')
+                    ->requerido('descripcion', $descripcion)
+                    ->minimo('descripcion', $descripcion, 20);
                 if ($v->errores()) responder(422, ['errores' => $v->errores()]);
 
-                $st = $pdo->prepare('SELECT id FROM profesionales WHERE id = ? AND estado = "publicado"');
-                $st->execute([(int) $d['profesional_id']]);
+                $st = $pdo->prepare(
+                    'SELECT id FROM profesionales WHERE id = ? AND estado = "publicado" AND acepta_solicitudes = 1'
+                );
+                $st->execute([$pid]);
                 if (!$st->fetch()) responder(422, ['errores' => ['profesional_id' => 'Profesional no disponible.']]);
 
                 $pdo->prepare(
                     'INSERT INTO solicitudes (usuario_id, profesional_id, descripcion, estado)
                      VALUES (?, ?, ?, "pendiente")'
-                )->execute([$auth['id'], (int) $d['profesional_id'], trim($d['descripcion'])]);
+                )->execute([$auth['id'], $pid, $descripcion]);
 
                 responder(201, ['data' => ['id' => (int) $pdo->lastInsertId(), 'estado' => 'pendiente']]);
             }
@@ -178,6 +185,15 @@ try {
                           || $auth['rol'] === 'admin';
                 if (!$permitido) responder(403, ['error' => 'Sin permisos para ese cambio.']);
 
+                // No cancelar una solicitud con dinero retenido: dejaría el pago atrapado.
+                if ($estado === 'cancelada') {
+                    $so = $pdo->prepare('SELECT id FROM ordenes_pago WHERE solicitud_id = ? AND estado = "retenido"');
+                    $so->execute([$id]);
+                    if ($so->fetch()) {
+                        responder(409, ['error' => 'La solicitud tiene un pago retenido. Abre un reclamo o libera el pago.']);
+                    }
+                }
+
                 $pdo->prepare('UPDATE solicitudes SET estado = ? WHERE id = ?')->execute([$estado, $id]);
                 responder(200, ['data' => ['id' => $id, 'estado' => $estado]]);
             }
@@ -189,6 +205,11 @@ try {
                 if (!$s) responder(404, ['error' => 'Solicitud no encontrada.']);
                 if ((int) $s['usuario_id'] !== (int) $auth['id'] && $auth['rol'] !== 'admin') {
                     responder(403, ['error' => 'Sin permisos.']);
+                }
+                $so = $pdo->prepare('SELECT id FROM ordenes_pago WHERE solicitud_id = ? AND estado = "retenido"');
+                $so->execute([$id]);
+                if ($so->fetch()) {
+                    responder(409, ['error' => 'La solicitud tiene un pago retenido. Abre un reclamo o libera el pago.']);
                 }
                 // Desactivación lógica: se conserva el historial
                 $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);

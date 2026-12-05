@@ -1,7 +1,12 @@
 Options -Indexes
 DirectoryIndex index.php
 
-<FilesMatch "^(config\.php|\.env|composer\.(json|lock))$">
+<FilesMatch "^(config\.php|\.env|composer\.(json|lock)|README\.md)$">
+  Require all denied
+</FilesMatch>
+
+# Volcados de base de datos, documentación y logs no deben descargarse.
+<FilesMatch "\.(sql|md|ini|log|sh|bak)$">
   Require all denied
 </FilesMatch>
 

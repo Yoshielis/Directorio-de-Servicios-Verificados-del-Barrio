@@ -10,8 +10,11 @@ $pdo = Database::get();
 $sid = (int) ($_GET['solicitud'] ?? $_POST['solicitud'] ?? 0);
 
 $st = $pdo->prepare(
-    'SELECT s.id, s.usuario_id, o.id AS orden_id FROM solicitudes s
-       LEFT JOIN ordenes_pago o ON o.solicitud_id = s.id
+    'SELECT s.id, s.usuario_id, o.id AS orden_id, o.estado AS orden_estado,
+            (SELECT COUNT(*) FROM reclamos r
+              WHERE r.orden_id = o.id AND r.estado IN ("abierto","en_revision")) AS reclamos_abiertos
+       FROM solicitudes s
+       LEFT JOIN ordenes_pago o ON o.id = (SELECT MAX(o2.id) FROM ordenes_pago o2 WHERE o2.solicitud_id = s.id)
       WHERE s.id = ?'
 );
 $st->execute([$sid]);
@@ -28,6 +31,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $motivo = trim($_POST['motivo'] ?? '');
     $v = (new Validador())->requerido('motivo', $motivo)->minimo('motivo', $motivo, 30);
     $errores += $v->errores();
+
+    if (!$errores && empty($s['orden_id'])) {
+        // reclamos.orden_id es NOT NULL: sin orden de pago no se puede registrar.
+        $errores['general'] = 'Esta solicitud no tiene una orden de pago asociada; no es posible abrir un reclamo.';
+    } elseif (!$errores && $s['orden_estado'] !== 'retenido') {
+        $errores['general'] = 'El pago de esta solicitud ya no está retenido; no hay dinero que reclamar.';
+    } elseif (!$errores && (int) $s['reclamos_abiertos'] > 0) {
+        $errores['general'] = 'Ya existe un reclamo abierto para esta solicitud.';
+    }
 
     if (!$errores) {
         $pdo->prepare('INSERT INTO reclamos (orden_id, usuario_id, motivo) VALUES (?,?,?)')
@@ -50,6 +62,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <?php if ($aviso): ?><p class="exito"><?= htmlspecialchars($aviso) ?></p><?php endif; ?>
   <?php foreach ($errores as $e): ?><p class="error"><?= htmlspecialchars($e) ?></p><?php endforeach; ?>
 
+  <?php if (empty($s['orden_id'])): ?>
+    <p class="aviso">Esta solicitud todavía no tiene una orden de pago, así que no hay dinero retenido que reclamar.</p>
+    <a class="btn secundario" href="solicitud_detalle.php?id=<?= $sid ?>">Volver a la solicitud</a>
+  <?php elseif ($s['orden_estado'] !== 'retenido'): ?>
+    <p class="aviso">El pago de esta solicitud ya no está retenido, así que no hay dinero que reclamar.</p>
+    <a class="btn secundario" href="solicitud_detalle.php?id=<?= $sid ?>">Volver a la solicitud</a>
+  <?php elseif ((int) $s['reclamos_abiertos'] > 0): ?>
+    <p class="aviso">Ya hay un reclamo abierto para esta solicitud. Un administrador lo está revisando.</p>
+    <a class="btn secundario" href="solicitud_detalle.php?id=<?= $sid ?>">Volver a la solicitud</a>
+  <?php else: ?>
   <form method="post">
     <input type="hidden" name="csrf" value="<?= Auth::csrf() ?>">
     <input type="hidden" name="solicitud" value="<?= $sid ?>">
@@ -58,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </label>
     <button class="btn">Enviar reclamo</button>
   </form>
+  <?php endif; ?>
 </main>
 </body>
 </html>

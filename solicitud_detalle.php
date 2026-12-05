@@ -44,22 +44,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($accion === 'liberar' && $esVecino && $s['orden_id'] && $s['estado_pago'] === 'retenido') {
-        Pago::liberar((int) $s['orden_id'], (int) $u['id']);
-        $aviso = 'Pago liberado. La solicitud quedó completada.';
+        $sc = $pdo->prepare(
+            'SELECT COUNT(*) FROM reclamos WHERE orden_id = ? AND estado IN ("abierto","en_revision")'
+        );
+        $sc->execute([(int) $s['orden_id']]);
+        if ((int) $sc->fetchColumn() > 0) {
+            $error = 'Tienes un reclamo abierto: el pago no se puede liberar hasta que un administrador lo resuelva.';
+        } else {
+            Pago::liberar((int) $s['orden_id'], (int) $u['id']);
+            $aviso = 'Pago liberado. La solicitud quedó completada.';
+        }
     }
 
-    if ($accion === 'cancelar' && $esVecino && in_array($s['estado'], ['pendiente','aceptada'], true)) {
+    if ($accion === 'cancelar' && $esVecino
+        && in_array($s['estado'], ['pendiente','aceptada'], true)
+        && $s['estado_pago'] !== 'retenido') {
         $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);
         $aviso = 'Solicitud cancelada.';
     }
 
     if ($accion === 'aceptar' && $esProf && $s['estado'] === 'pendiente') {
-        $pdo->prepare('UPDATE solicitudes SET estado = "aceptada" WHERE id = ?')->execute([$id]);
-        $aviso = 'Solicitud aceptada.';
+        $monto = trim($_POST['monto'] ?? '');
+        if ($monto === '' || !is_numeric($monto) || (float) $monto <= 0) {
+            $error = 'Indica el monto acordado con el vecino antes de aceptar.';
+        } elseif ((float) $monto > 99999999.99) {
+            $error = 'El monto acordado es demasiado alto.';
+        } else {
+            $pdo->prepare('UPDATE solicitudes SET estado = "aceptada", monto_acordado = ? WHERE id = ?')
+                ->execute([round((float) $monto, 2), $id]);
+            $aviso = 'Solicitud aceptada. El vecino ya puede pagar.';
+        }
     }
 
     if ($accion === 'rechazar' && $esProf && $s['estado'] === 'pendiente') {
-        $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);
+        $pdo->prepare('UPDATE solicitudes SET estado = "rechazada" WHERE id = ?')->execute([$id]);
         $aviso = 'Solicitud rechazada.';
     }
 
@@ -72,6 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $imagenUrl = trim($_POST['imagen_url'] ?? '');
             $imagen = Imagen::normalizar($imagenUrl);
             $textoAlt = trim($_POST['texto_alt'] ?? '');
+            if (mb_strlen($textoAlt) > 160) {
+                $error = 'El texto alternativo debe tener como máximo 160 caracteres.';
+            }
             try {
                 if (isset($_FILES['imagen'])) {
                     $subida = Imagen::guardar($_FILES['imagen'], 'resenas');
@@ -91,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'INSERT INTO resenas (solicitud_id, profesional_id, calificacion, comentario, imagen, texto_alt)
                      VALUES (?, ?, ?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE calificacion = VALUES(calificacion), comentario = VALUES(comentario),
-                         imagen = VALUES(imagen), texto_alt = VALUES(texto_alt)'
+                         imagen = VALUES(imagen), texto_alt = VALUES(texto_alt), estado = "pendiente"'
                 )->execute([$id, $s['prof_id'], $cal, $com, $imagen, $textoAlt === '' ? null : $textoAlt]);
                 $aviso = 'Reseña enviada. Se publica tras la revisión del administrador.';
             }
@@ -150,6 +171,9 @@ else              require __DIR__ . '/partials/nav_vecino.php';
     <?php endif; ?>
 
     <?php if ($esProf && $s['estado'] === 'pendiente'): ?>
+      <label>Monto acordado (USD)
+        <input name="monto" inputmode="decimal" placeholder="0.00">
+      </label>
       <button class="btn" name="accion" value="aceptar">Aceptar</button>
       <button class="btn secundario" name="accion" value="rechazar">Rechazar</button>
     <?php endif; ?>

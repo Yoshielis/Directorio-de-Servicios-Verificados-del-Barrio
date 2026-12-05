@@ -33,7 +33,8 @@ if ($nivel !== '' && ctype_digit($nivel)) {
     $sql .= ' AND p.nivel >= ?';
     $params[] = (int) $nivel;
 }
-$sql .= ' GROUP BY p.id, u.nombre ORDER BY p.nivel DESC, calificacion DESC, u.nombre';
+$sql .= ' GROUP BY p.id, u.nombre, c.nombre, p.zona, p.descripcion, p.nivel, p.anios_experiencia
+         ORDER BY p.nivel DESC, calificacion DESC, u.nombre';
 
 $st = $pdo->prepare($sql);
 $st->execute($params);

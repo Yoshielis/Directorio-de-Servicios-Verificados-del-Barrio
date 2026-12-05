@@ -21,8 +21,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $titulo = trim($_POST['titulo'] ?? '');
         $desc   = trim($_POST['descripcion'] ?? '');
         $precio = $_POST['precio'] ?? '';
-        $v = (new Validador())->requerido('titulo', $titulo)->minimo('titulo', $titulo, 5);
-        if (!is_numeric($precio) || (float) $precio < 0) $errores['precio'] = 'Precio inválido.';
+        $v = (new Validador())->requerido('titulo', $titulo)->minimo('titulo', $titulo, 5)
+            ->maximo('titulo', $titulo, 120);
+        if (!is_numeric($precio) || (float) $precio < 0 || (float) $precio > 99999999.99) {
+            $errores['precio'] = 'Precio inválido.';
+        }
         $errores += $v->errores();
         if (!$errores) {
             $pdo->prepare('INSERT INTO servicios (profesional_id, titulo, descripcion, precio) VALUES (?,?,?,?)')

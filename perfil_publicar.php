@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acepta = isset($_POST['acepta_solicitudes']) ? 1 : 0;
 
     $v = (new Validador())
-        ->requerido('zona', $zona)
+        ->requerido('zona', $zona)->maximo('zona', $zona, 120)
         ->requerido('descripcion', $desc)->minimo('descripcion', $desc, 40);
     if ($anios < 0 || $anios > 60) $errores['anios_experiencia'] = 'Valor fuera de rango.';
     $ids = array_column($categorias, 'id');

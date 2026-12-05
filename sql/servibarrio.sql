@@ -56,6 +56,40 @@ CREATE TABLE `ascensos` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `ascensos_archivos`
+--
+
+CREATE TABLE `ascensos_archivos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ascenso_id` int(11) NOT NULL,
+  `nombre_original` varchar(160) NOT NULL,
+  `ruta` varchar(255) NOT NULL,
+  `mime` varchar(100) NOT NULL,
+  `tamano` int(11) NOT NULL,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `ascenso_id` (`ascenso_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `intentos_login`
+--
+
+CREATE TABLE `intentos_login` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `email` varchar(150) NOT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `exito` tinyint(1) NOT NULL DEFAULT 0,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `email_creado` (`email`,`creado_en`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `auditoria_cuenta`
 --
 
@@ -306,9 +340,11 @@ CREATE TABLE `solicitudes` (
   `usuario_id` int(11) NOT NULL,
   `profesional_id` int(11) NOT NULL,
   `descripcion` text NOT NULL,
+  `direccion` varchar(200) DEFAULT NULL,
+  `fecha_servicio` date DEFAULT NULL,
   `metodo_pago` enum('efectivo','tarjeta','yappy','transferencia') NOT NULL DEFAULT 'efectivo',
   `monto_acordado` decimal(10,2) DEFAULT NULL,
-  `estado` enum('pendiente','aceptada','completada','cancelada') NOT NULL DEFAULT 'pendiente',
+  `estado` enum('pendiente','aceptada','rechazada','completada','cancelada') NOT NULL DEFAULT 'pendiente',
   `creado_en` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -371,6 +407,12 @@ ALTER TABLE `ascensos`
   ADD PRIMARY KEY (`id`),
   ADD KEY `profesional_id` (`profesional_id`),
   ADD KEY `revisado_por` (`revisado_por`);
+
+--
+-- Llave foranea de los adjuntos (se agrega cuando ascensos ya tiene PK)
+--
+ALTER TABLE `ascensos_archivos`
+  ADD CONSTRAINT `ascensos_archivos_ibfk_1` FOREIGN KEY (`ascenso_id`) REFERENCES `ascensos` (`id`) ON DELETE CASCADE;
 
 --
 -- Indices de la tabla `auditoria_cuenta`

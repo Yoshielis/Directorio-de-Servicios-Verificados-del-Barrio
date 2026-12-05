@@ -9,7 +9,7 @@ $pdo = Database::get();
 $id  = (int) ($_GET['id'] ?? 0);
 
 $st = $pdo->prepare(
-    'SELECT p.*, u.nombre, u.email, c.nombre AS categoria
+    'SELECT p.*, u.nombre, c.nombre AS categoria
        FROM profesionales p
        JOIN usuarios u   ON u.id = p.usuario_id
        JOIN categorias c ON c.id = p.categoria_id
@@ -109,7 +109,7 @@ function e(?string $s): string {
     <p><?= nl2br(e($p['descripcion'])) ?></p>
 
     <?php if ($u && (int) $u['id'] === (int) $p['usuario_id']): ?>
-      <a class="btn secundario" href="mis-servicios.php">Editar mi perfil</a>
+      <a class="btn secundario" href="perfil_publicar.php">Editar mi perfil</a>
     <?php elseif ($u && $u['rol'] === 'vecino'): ?>
       <a class="btn" href="solicitud-crear.php?profesional=<?= $id ?>">Solicitar servicio</a>
     <?php else: ?>

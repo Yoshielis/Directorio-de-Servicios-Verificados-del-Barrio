@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 final class Contacto
 {
-    public static function solicitarCambio(int $uid, string $campo, string $valor): void
+    /** Devuelve el código generado para poder mostrarlo en entornos sin correo/SMS. */
+    public static function solicitarCambio(int $uid, string $campo, string $valor): string
     {
         $pdo = Database::get();
         $codigo = (string) random_int(100000, 999999);
@@ -27,6 +28,8 @@ final class Contacto
 
         // No se registra el código temporal ni datos sensibles en logs.
         self::auditar($uid, 'solicitud_cambio_' . $campo, null);
+
+        return $codigo;
     }
 
     public static function confirmar(int $uid, string $codigo): true|string
@@ -43,6 +46,13 @@ final class Contacto
         if (!hash_equals((string) $c['codigo_hash'], hash('sha256', $codigo))) return 'El código no es correcto.';
 
         $columna = $c['campo'] === 'email' ? 'email' : 'telefono';
+
+        // El correo pudo ser tomado por otra cuenta después de pedir el cambio.
+        if ($columna === 'email' && self::emailEnUso((string) $c['valor_nuevo'], $uid)) {
+            $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE id = ?')->execute([$c['id']]);
+            return 'Ese correo ya está en uso por otra cuenta. Inicia un cambio con otro correo.';
+        }
+
         $pdo->beginTransaction();
         try {
             $pdo->prepare("UPDATE usuarios SET {$columna} = ? WHERE id = ?")->execute([$c['valor_nuevo'], $uid]);
@@ -51,6 +61,14 @@ final class Contacto
             }
             $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE id = ?')->execute([$c['id']]);
             $pdo->commit();
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                return 'Ese correo ya está en uso por otra cuenta. Inicia un cambio con otro correo.';
+            }
+            throw $e;
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -75,7 +93,7 @@ final class Contacto
 
     public static function emailEnUso(string $email, int $exceptoUid): bool
     {
-        $st = Database::get()->prepare('SELECT id FROM usuarios WHERE email = ? AND id <> ?');
+        $st = Database::get()->prepare('SELECT id FROM usuarios WHERE LOWER(email) = LOWER(?) AND id <> ?');
         $st->execute([$email, $exceptoUid]);
         return (bool) $st->fetch();
     }

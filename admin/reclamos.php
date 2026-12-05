@@ -29,14 +29,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Escribe la resolución antes de guardar.';
     } else {
         try {
-            $pdo->beginTransaction();
-
+            // Pago::reembolsar() y Pago::liberar() abren su propia transacción;
+            // MySQL no admite transacciones anidadas.
             if ($decision === 'reembolsar') {
-                Pago::reembolsar((int) $r['orden_id'], 'Reclamo #' . $rid . ': ' . $resolucion);
+                if (!Pago::reembolsar((int) $r['orden_id'], 'Reclamo #' . $rid . ': ' . $resolucion)) {
+                    throw new RuntimeException('El pago ya no se encuentra en un estado reembolsable.');
+                }
                 $pdo->prepare('UPDATE reclamos SET estado = "resuelto", resolucion = ? WHERE id = ?')
                     ->execute([$resolucion, $rid]);
             } elseif ($decision === 'liberar') {
-                Pago::liberar((int) $r['orden_id'], (int) $u['id']);
+                if (!Pago::liberar((int) $r['orden_id'], (int) $u['id'])) {
+                    throw new RuntimeException('El pago no está retenido o ya fue liberado.');
+                }
                 $pdo->prepare('UPDATE reclamos SET estado = "rechazado", resolucion = ? WHERE id = ?')
                     ->execute([$resolucion, $rid]);
             } else {
@@ -44,13 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ->execute([$resolucion, $rid]);
             }
 
-            $pdo->commit();
             $aviso = 'Reclamo actualizado.';
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $error = 'No se pudo procesar el reclamo: ' . $e->getMessage();
+            error_log('Reclamo #' . $rid . ': ' . $e->getMessage());
+            $error = 'No se pudo procesar el reclamo. Intenta de nuevo.';
         }
     }
 }

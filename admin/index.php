@@ -12,6 +12,7 @@ $stats = [
     'retenido'      => (float) $pdo->query('SELECT COALESCE(SUM(monto),0) FROM ordenes_pago WHERE estado = "retenido"')->fetchColumn(),
     'ascensos'      => (int) $pdo->query('SELECT COUNT(*) FROM ascensos WHERE estado = "pendiente"')->fetchColumn(),
     'reclamos'      => (int) $pdo->query('SELECT COUNT(*) FROM reclamos WHERE estado = "abierto"')->fetchColumn(),
+    'resenas'       => (int) $pdo->query('SELECT COUNT(*) FROM resenas WHERE estado = "pendiente"')->fetchColumn(),
 ];
 ?>
 <!doctype html>
@@ -33,6 +34,7 @@ $stats = [
     <li><strong>$<?= number_format($stats['retenido'], 2) ?></strong> retenido en pagos</li>
     <li><strong><?= $stats['ascensos'] ?></strong> ascensos pendientes</li>
     <li><strong><?= $stats['reclamos'] ?></strong> reclamos abiertos</li>
+    <li><strong><?= $stats['resenas'] ?></strong> reseñas por moderar</li>
   </ul>
 </main>
 </body>

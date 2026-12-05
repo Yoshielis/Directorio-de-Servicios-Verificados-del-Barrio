@@ -726,7 +726,7 @@ button:hover, .btn:hover { background: var(--sb-primary-dark) !important; border
 .nivel { background: #eef4f8 !important; color: var(--sb-primary-dark) !important; }
 .estado-pendiente, .estado-aceptada { background: #fff4e5 !important; color: var(--sb-warning) !important; }
 .estado-completada, .estado-publicada, .estado-aprobado { background: #e8f5ee !important; color: var(--sb-success) !important; }
-.estado-cancelada, .estado-rechazado, .estado-oculta { background: #fdecea !important; color: var(--sb-danger) !important; }
+.estado-cancelada, .estado-rechazada, .estado-rechazado, .estado-oculta { background: #fdecea !important; color: var(--sb-danger) !important; }
 .estrellas { color: #f2b01e; }
 .vacio { background: #f8fafc !important; border: 1px dashed var(--sb-border) !important; border-radius: var(--sb-radius) !important; padding: 1rem !important; color: var(--sb-muted) !important; }
 
@@ -756,7 +756,7 @@ footer { max-width: 1120px; margin: 2rem auto; padding: 1rem 1.25rem; color: var
   .nav-publica, header nav { width: 100%; }
 }
 @media (max-width: 560px) {
-  main, .panel, .cuenta, .caja-auth { margin: .75rem !important; padding: .85rem !important; }
+  main, .panel, .cuenta, .caja-auth { margin: .75rem auto !important; padding: .85rem !important; width: auto !important; }
   .portafolio { grid-template-columns: 1fr 1fr !important; }
   .tarjeta { padding: .85rem !important; }
 }
@@ -765,3 +765,23 @@ footer { max-width: 1120px; margin: 2rem auto; padding: 1rem 1.25rem; color: var
   body { background: #fff !important; }
   .tarjeta, .panel { box-shadow: none !important; border: 1px solid #ddd !important; }
 }
+
+/* --- Ascensos: detalle, adjuntos y tablas desplazables --- */
+.tabla-scroll { overflow-x: auto; margin: 1rem 0 2rem; border-radius: 14px; }
+.tabla-scroll .tabla { min-width: 640px; }
+.flecha { color: var(--sb-muted, #8a7a6d); margin: 0 .25rem; }
+.volver { display: inline-block; margin-bottom: .5rem; font-weight: 600; }
+.detalle-grid { display: grid; gap: 1rem; grid-template-columns: 1.15fr 1fr; align-items: start; }
+@media (max-width: 780px) { .detalle-grid { grid-template-columns: 1fr; } }
+.ficha { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; gap: .35rem .8rem; margin: .5rem 0 1rem; }
+.ficha dt { font-weight: 700; color: var(--choco-oscuro, #4a3426); }
+.ficha dd { margin: 0; }
+.justificacion { white-space: pre-line; line-height: 1.6; }
+.lista-archivos { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.lista-archivos li { display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
+.lista-archivos a { color: var(--verde, #2f6b4f); font-weight: 600; word-break: break-word; }
+.texto-rechazo { color: var(--rojo, #a33327); }
+.acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .75rem; }
+.estado { display: inline-block; white-space: nowrap; }
+.portafolio-grid img { max-height: 220px; object-fit: cover; aspect-ratio: auto; }
+.tenue { color: var(--sb-muted, #7a6a5d); font-size: .85em; font-weight: 400; }

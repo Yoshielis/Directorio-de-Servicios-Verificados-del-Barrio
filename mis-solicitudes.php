@@ -12,7 +12,8 @@ $st = $pdo->prepare(
        FROM solicitudes s
        JOIN profesionales p ON p.id = s.profesional_id
        JOIN usuarios u      ON u.id = p.usuario_id
-       LEFT JOIN ordenes_pago o ON o.solicitud_id = s.id
+       LEFT JOIN ordenes_pago o
+              ON o.id = (SELECT MAX(o2.id) FROM ordenes_pago o2 WHERE o2.solicitud_id = s.id)
       WHERE s.usuario_id = ?
       ORDER BY s.creado_en DESC'
 );

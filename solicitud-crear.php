@@ -19,7 +19,7 @@ $st = $pdo->prepare(
        FROM profesionales p
        JOIN usuarios u   ON u.id = p.usuario_id
        JOIN categorias c ON c.id = p.categoria_id
-      WHERE p.id = ? AND p.estado = "publicado"'
+      WHERE p.id = ? AND p.estado = "publicado" AND p.acepta_solicitudes = 1'
 );
 $st->execute([$pid]);
 $prof = $st->fetch();
@@ -41,12 +41,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v = (new Validador())
         ->requerido('descripcion', $descripcion)
         ->minimo('descripcion', $descripcion, 20)
+        ->maximo('descripcion', $descripcion, 1500)
         ->requerido('direccion', $direccion)
-        ->minimo('direccion', $direccion, 8);
+        ->minimo('direccion', $direccion, 8)
+        ->maximo('direccion', $direccion, 200)
+        ->fecha('fecha', $fecha, date('Y-m-d'), date('Y-m-d', strtotime('+1 year')));
 
-    if ($fecha === '' || strtotime($fecha) < strtotime('today')) {
-        $v->agregar('fecha', 'Elige una fecha de hoy en adelante.');
-    }
     if (!in_array($metodo, ['efectivo', 'tarjeta', 'yappy'], true)) {
         $v->agregar('metodo', 'Método de pago no válido.');
     }
@@ -104,14 +104,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <input type="hidden" name="profesional_id" value="<?= $pid ?>">
 
     <label>Describe el trabajo
-      <textarea name="descripcion" rows="5" required><?= htmlspecialchars($_POST['descripcion'] ?? '') ?></textarea>
+      <textarea name="descripcion" rows="5" minlength="20" maxlength="1500" required><?= htmlspecialchars($_POST['descripcion'] ?? '') ?></textarea>
     </label>
     <?php if (isset($errores['descripcion'])): ?>
       <p class="error"><?= htmlspecialchars($errores['descripcion']) ?></p>
     <?php endif; ?>
 
     <label>Dirección donde se hará el trabajo
-      <input name="direccion" required value="<?= htmlspecialchars($_POST['direccion'] ?? '') ?>">
+      <input name="direccion" maxlength="200" required value="<?= htmlspecialchars($_POST['direccion'] ?? '') ?>">
     </label>
     <?php if (isset($errores['direccion'])): ?>
       <p class="error"><?= htmlspecialchars($errores['direccion']) ?></p>
@@ -120,6 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <label>Fecha del servicio
       <input type="date" name="fecha" required
              min="<?= date('Y-m-d') ?>"
+             max="<?= date('Y-m-d', strtotime('+1 year')) ?>"
              value="<?= htmlspecialchars($_POST['fecha'] ?? date('Y-m-d')) ?>">
     </label>
     <?php if (isset($errores['fecha'])): ?>

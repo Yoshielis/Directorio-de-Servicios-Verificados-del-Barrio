@@ -29,7 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $textoAlt = trim($_POST['texto_alt'] ?? '');
     $imagenUrl = trim($_POST['imagen_url'] ?? '');
 
-    $v = (new Validador())->requerido('titulo', $titulo)->minimo('titulo', $titulo, 3);
+    $v = (new Validador())->requerido('titulo', $titulo)->minimo('titulo', $titulo, 3)
+        ->maximo('titulo', $titulo, 120)
+        ->maximo('texto_alt', $textoAlt, 160);
     $errores = $v->errores();
 
     $imagen = Imagen::normalizar($imagenUrl);

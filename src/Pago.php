@@ -38,6 +38,25 @@ final class Pago
         $o = $st->fetch();
         if (!$o) throw new RuntimeException('Orden inexistente.');
         if ($o['metodo'] === 'efectivo') {
+            // Sin pasarela: el efectivo se acuerda directamente y queda
+            // retenido hasta que el vecino confirme el trabajo realizado.
+            $pdo->beginTransaction();
+            try {
+                $upd = $pdo->prepare(
+                    'UPDATE ordenes_pago SET estado = "retenido", retenido_en = NOW()
+                      WHERE id = ? AND estado = "pendiente"'
+                );
+                $upd->execute([$ordenId]);
+                if ($upd->rowCount() > 0) {
+                    self::movimiento($ordenId, 'retencion', (float) $o['monto'], 'Pago en efectivo acordado');
+                }
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $e;
+            }
             return 'solicitud_detalle.php?id=' . (int) $o['solicitud_id'] . '&pago=efectivo';
         }
 
@@ -87,6 +106,8 @@ final class Pago
 
             $pdo->prepare('UPDATE ordenes_pago SET estado = "reembolsado" WHERE id = ?')->execute([$ordenId]);
             self::movimiento($ordenId, 'reembolso', (float) $o['monto'], $motivo);
+            $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')
+                ->execute([$o['solicitud_id']]);
             $pdo->commit();
             return true;
         } catch (Throwable $e) {
