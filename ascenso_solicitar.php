@@ -18,8 +18,6 @@ $aviso = '';
 $niveles = [1=>'Principiante',2=>'Estudiante',3=>'Técnico verificado',4=>'Especialista'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Si el envío supera post_max_size, PHP descarta $_POST y el CSRF parecería
-    // "sesión expirada". Mostramos el motivo real.
     $largo = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
     if ($largo > 1048576 && !$_POST) {
         $errores['archivos'] = 'El envío es demasiado grande para el servidor. Sube menos archivos o más pequeños (máximo ' . Adjunto::limiteTexto() . ' por archivo).';

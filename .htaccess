@@ -5,7 +5,6 @@ DirectoryIndex index.php
   Require all denied
 </FilesMatch>
 
-# Volcados de base de datos, documentación y logs no deben descargarse.
 <FilesMatch "\.(sql|md|ini|log|sh|bak)$">
   Require all denied
 </FilesMatch>

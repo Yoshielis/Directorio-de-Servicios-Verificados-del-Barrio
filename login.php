@@ -20,14 +20,12 @@ if ($volver === ''
     $volver = 'index.php';
 }
 
-/** Registra un intento sin romper el login si falta la migración. */
 function registrarIntento(string $email, bool $exito): void
 {
     try {
         Database::get()->prepare('INSERT INTO intentos_login (email, ip, exito) VALUES (?,?,?)')
             ->execute([$email, $_SERVER['REMOTE_ADDR'] ?? null, $exito ? 1 : 0]);
     } catch (Throwable $e) {
-        // La tabla es opcional en instalaciones sin migrar: no bloquea el acceso.
     }
 }
 
@@ -83,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 Database::get()->prepare('DELETE FROM intentos_login WHERE email = ? AND exito = 0')->execute([$email]);
             } catch (Throwable $e) {
-                // Opcional si la tabla no existe.
             }
             header('Location: ' . ($volver ?: 'index.php'));
             exit;

@@ -185,7 +185,6 @@ try {
                           || $auth['rol'] === 'admin';
                 if (!$permitido) responder(403, ['error' => 'Sin permisos para ese cambio.']);
 
-                // No cancelar una solicitud con dinero retenido: dejaría el pago atrapado.
                 if ($estado === 'cancelada') {
                     $so = $pdo->prepare('SELECT id FROM ordenes_pago WHERE solicitud_id = ? AND estado = "retenido"');
                     $so->execute([$id]);
@@ -211,7 +210,6 @@ try {
                 if ($so->fetch()) {
                     responder(409, ['error' => 'La solicitud tiene un pago retenido. Abre un reclamo o libera el pago.']);
                 }
-                // Desactivación lógica: se conserva el historial
                 $pdo->prepare('UPDATE solicitudes SET estado = "cancelada" WHERE id = ?')->execute([$id]);
                 responder(200, ['data' => ['id' => $id, 'estado' => 'cancelada']]);
             }

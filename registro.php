@@ -66,8 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $uid = isset($errores['email']) ? 0 : (int) $pdo->lastInsertId();
 
             if ($uid > 0 && $datos['rol'] === 'profesional') {
-                // Usar una categoría existente evita romper la clave foránea
-                // si la categoría 1 fue eliminada o desactivada.
                 $catId = (int) $pdo->query(
                     'SELECT id FROM categorias ORDER BY activa DESC, id LIMIT 1'
                 )->fetchColumn();

@@ -409,7 +409,6 @@ ALTER TABLE `ascensos`
   ADD KEY `revisado_por` (`revisado_por`);
 
 --
--- Llave foranea de los adjuntos (se agrega cuando ascensos ya tiene PK)
 --
 ALTER TABLE `ascensos_archivos`
   ADD CONSTRAINT `ascensos_archivos_ibfk_1` FOREIGN KEY (`ascenso_id`) REFERENCES `ascensos` (`id`) ON DELETE CASCADE;

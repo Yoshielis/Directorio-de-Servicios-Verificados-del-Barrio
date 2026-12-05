@@ -33,7 +33,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errores += $v->errores();
 
     if (!$errores && empty($s['orden_id'])) {
-        // reclamos.orden_id es NOT NULL: sin orden de pago no se puede registrar.
         $errores['general'] = 'Esta solicitud no tiene una orden de pago asociada; no es posible abrir un reclamo.';
     } elseif (!$errores && $s['orden_estado'] !== 'retenido') {
         $errores['general'] = 'El pago de esta solicitud ya no está retenido; no hay dinero que reclamar.';

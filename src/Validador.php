@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 final class Validador
 {
-    /** Dominios de correo aceptados por la plataforma. */
     public const DOMINIOS_CORREO = [
         'gmail.com'      => 'Gmail',
         'googlemail.com' => 'Gmail',
@@ -55,7 +54,6 @@ final class Validador
         return $this;
     }
 
-    /** Exige un correo válido y de un dominio admitido (Gmail, Hotmail, Outlook, demo.pa). */
     public function emailPermitido(string $campo, string $valor): self
     {
         $this->email($campo, $valor);
@@ -81,7 +79,6 @@ final class Validador
         return implode(', ', array_keys($familias)) . ' o @demo.pa';
     }
 
-    /** Acepta teléfonos de Panamá: 7 u 8 dígitos, con +507 y separadores opcionales. */
     public function telefono(string $campo, string $valor): self
     {
         $digitos = (string) preg_replace('/\D+/', '', $valor);
@@ -109,9 +106,6 @@ final class Validador
         return $valor;
     }
 
-    /**
-     * Valida una fecha real (no 2026-02-31) en formato Y-m-d.
-     */
     public function fecha(
         string $campo,
         string $valor,

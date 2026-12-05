@@ -10,8 +10,6 @@ $enlace = '';
 
 if (isset($_GET['pendiente'])) {
     $mensaje = 'Cuenta creada. Revisa tu correo para confirmar la dirección antes de iniciar sesión.';
-    // Sin un servidor de correo configurado, el enlace se muestra para poder
-    // completar la verificación en el entorno de prueba.
     if (!empty($_GET['token'])) {
         $enlace = 'confirmar.php?token=' . urlencode((string) $_GET['token']);
     }

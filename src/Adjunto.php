@@ -1,20 +1,11 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Subida de documentos e imágenes para solicitudes de ascenso.
- *
- * El límite propio es de 10 MB por archivo, pero nunca se promete más de lo
- * que el servidor acepta: limiteEfectivo() combina upload_max_filesize y
- * post_max_size. Si el hosting solo permite 2 MB, la app lo muestra en vez de
- * fallar con un error opaco.
- */
 final class Adjunto
 {
-    public const MAX_BYTES   = 10 * 1024 * 1024; // 10 MB
+    public const MAX_BYTES   = 10 * 1024 * 1024;
     public const MAX_ARCHIVOS = 5;
 
-    /** extension => mime aceptado */
     private const TIPOS = [
         'pdf'  => 'application/pdf',
         'jpg'  => 'image/jpeg',
@@ -46,12 +37,6 @@ final class Adjunto
         return 'PDF, JPG, PNG o WebP';
     }
 
-    /**
-     * Guarda un archivo subido y devuelve sus datos, o null si no se envió.
-     *
-     * @param array{name?:string,type?:string,tmp_name?:string,error?:int,size?:int} $archivo
-     * @return array{nombre:string,ruta:string,mime:string,tamano:int}|null
-     */
     public static function guardar(array $archivo, string $carpeta): ?array
     {
         $error = (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE);
@@ -110,7 +95,6 @@ final class Adjunto
         ];
     }
 
-    /** Valida y guarda varios archivos del mismo input (name="archivos[]"). */
     public static function guardarVarios(string $campo, string $carpeta): array
     {
         if (!isset($_FILES[$campo]) || !is_array($_FILES[$campo]['name'] ?? null)) {
@@ -138,7 +122,6 @@ final class Adjunto
                 }
             }
         } catch (RuntimeException $e) {
-            // Si un archivo falla, no dejamos los anteriores huérfanos en disco.
             foreach ($archivos as $g) {
                 @unlink(dirname(__DIR__) . '/' . $g['ruta']);
             }
@@ -172,7 +155,6 @@ final class Adjunto
         if ($mime === '' && @getimagesize($tmp) !== false) {
             $mime = (string) (getimagesize($tmp)['mime'] ?? '');
         }
-        // Algunos servidores devuelven "application/octet-stream" para PDF válidos.
         if ($mime === 'application/octet-stream' || $mime === '') {
             $cabecera = (string) @file_get_contents($tmp, false, null, 0, 5);
             if ($cabecera === '%PDF-') {

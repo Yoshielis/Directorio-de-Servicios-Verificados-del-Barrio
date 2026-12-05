@@ -29,8 +29,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Escribe la resolución antes de guardar.';
     } else {
         try {
-            // Pago::reembolsar() y Pago::liberar() abren su propia transacción;
-            // MySQL no admite transacciones anidadas.
             if ($decision === 'reembolsar') {
                 if (!Pago::reembolsar((int) $r['orden_id'], 'Reclamo #' . $rid . ': ' . $resolucion)) {
                     throw new RuntimeException('El pago ya no se encuentra en un estado reembolsable.');

@@ -1,7 +1,3 @@
--- Migración: adjuntos de ascenso y control de intentos de login
--- Fecha: 2026-12-05
--- Aplicar solo si la base ya existe: mysql -u root servibarrio < este_archivo.sql
-
 CREATE TABLE IF NOT EXISTS `ascensos_archivos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `ascenso_id` int(11) NOT NULL,

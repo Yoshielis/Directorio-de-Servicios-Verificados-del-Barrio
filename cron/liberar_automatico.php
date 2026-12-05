@@ -1,8 +1,6 @@
 <?php
-// Ejecutar una vez al día por CLI: php cron/liberar_automatico.php
 declare(strict_types=1);
 
-// Este script libera pagos: no debe poder ejecutarse desde el navegador.
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit('Este script solo se ejecuta por línea de comandos.');

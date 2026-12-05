@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 final class Contacto
 {
-    /** Devuelve el código generado para poder mostrarlo en entornos sin correo/SMS. */
     public static function solicitarCambio(int $uid, string $campo, string $valor): string
     {
         $pdo = Database::get();
@@ -26,7 +25,6 @@ final class Contacto
             throw $e;
         }
 
-        // No se registra el código temporal ni datos sensibles en logs.
         self::auditar($uid, 'solicitud_cambio_' . $campo, null);
 
         return $codigo;
@@ -47,7 +45,6 @@ final class Contacto
 
         $columna = $c['campo'] === 'email' ? 'email' : 'telefono';
 
-        // El correo pudo ser tomado por otra cuenta después de pedir el cambio.
         if ($columna === 'email' && self::emailEnUso((string) $c['valor_nuevo'], $uid)) {
             $pdo->prepare('UPDATE cambios_contacto SET usado = 1 WHERE id = ?')->execute([$c['id']]);
             return 'Ese correo ya está en uso por otra cuenta. Inicia un cambio con otro correo.';

@@ -38,8 +38,6 @@ final class Pago
         $o = $st->fetch();
         if (!$o) throw new RuntimeException('Orden inexistente.');
         if ($o['metodo'] === 'efectivo') {
-            // Sin pasarela: el efectivo se acuerda directamente y queda
-            // retenido hasta que el vecino confirme el trabajo realizado.
             $pdo->beginTransaction();
             try {
                 $upd = $pdo->prepare(
