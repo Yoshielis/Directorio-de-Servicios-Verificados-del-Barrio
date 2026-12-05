@@ -16,10 +16,9 @@ No se necesita Node.js ni Composer. El frontend usa PHP + CSS + JavaScript sin b
 
 - Usa rutas `__DIR__` en PHP y nombres de archivo en minúsculas donde corresponde; el índice es `index.php`, no `Index.php`.
 - No usa rutas absolutas tipo `C:\xampp\...` ni `/home/...`.
-- Guarda secretos en `config/config.php` o variables de entorno; `config/config.php` está en `.gitignore`.
-- `config/config.example.php` no contiene secretos reales. Copia y ajusta.
+- Guarda secretos en `core/config/config.php` o variables de entorno; `core/config/config.php` está en `.gitignore`.
 - `.gitattributes` normaliza saltos de línea y marca binarios.
-- La API no asume que la app esté en `/servibarrio`; `js/api.js` calcula la ruta desde `import.meta.url`.
+- La API no asume que la app esté en `/servibarrio`; `resources/js/api.js` calcula la ruta desde `import.meta.url`.
 - En Windows usa `Copy-Item`/`Remove-Item` en PowerShell o `cp`/`mv` en bash. No es necesario cambiar código PHP.
 
 ## Instalación
@@ -27,29 +26,17 @@ No se necesita Node.js ni Composer. El frontend usa PHP + CSS + JavaScript sin b
 1. Clona el repositorio.
 2. Copia la carpeta en una carpeta servida por Apache, por ejemplo `htdocs/Directorio-de-Servicios-Verificados-del-Barrio` en XAMPP.
 3. Crea la base de datos, por ejemplo `servibarrio` con `utf8mb4`.
-4. Copia la configuración:
+4. Ajusta `core/config/config.php` o variables de entorno `SERVIBARRIO_DB_*`. **No subas `core/config/config.php`.**
+5. Importa la base de datos. Ejemplo con una base ya creada:
 
 ```bash
-cp config/config.example.php config/config.php
-```
-
-PowerShell:
-
-```powershell
-Copy-Item config/config.example.php config/config.php
-```
-
-5. Ajusta `config/config.php` o variables de entorno `SERVIBARRIO_DB_*`. **No subas `config/config.php`.**
-6. Importa la base de datos. Ejemplo con una base ya creada:
-
-```bash
-mysql -u root -p servibarrio < sql/servibarrio.sql
+mysql -u root -p servibarrio < database/servibarrio.sql
 ```
 
 Usa una base vacía para importar por primera vez. Las credenciales demo del SQL son solo para desarrollo; cámbialas o elimina esos usuarios en producción.
-7. Opcional para ver la interfaz con más vida, importa `sql/seeds/20_test_members.sql` (20 miembros de prueba: 10 vecinos + 10 profesionales, sin admin; contraseña `Demo1234`; profesionales con servicio y portafolio). No usar en producción.
-8. Abre `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/`.
-9. Para la API, verifica que `AllowOverride All` esté activo en Apache. `api/.htaccess` contiene rewrite a `api/index.php`.
+6. Opcional para ver la interfaz con más vida, importa `database/seeds/20_test_members.sql` (20 miembros de prueba: 10 vecinos + 10 profesionales, sin admin; contraseña `Demo1234`; profesionales con servicio y portafolio). No usar en producción.
+7. Abre `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/`.
+8. Para la API, verifica que `AllowOverride All` esté activo en Apache. `core/api/.htaccess` contiene rewrite a `core/api/index.php`.
 
 ## Cuentas de demostración
 
@@ -66,9 +53,9 @@ Solo para desarrollo; no uses estas contraseñas en producción.
 Con la CLI de PHP disponible en `PATH`:
 
 ```bash
-php -l src/Database.php
-php -l src/Auth.php
-php -l api/index.php
+php -l core/src/Database.php
+php -l core/src/Auth.php
+php -l core/api/index.php
 ```
 
 En XAMPP sobre Windows, si `php` no está en `PATH`, usa `C:\xampp\php\php.exe`. En otra consola, ajusta la ruta del binario. No es necesario cambiar código PHP.
@@ -79,15 +66,15 @@ Reemplaza `BASE` por `http://localhost/Directorio-de-Servicios-Verificados-del-B
 
 ```bash
 # Obtener token
-curl -X POST "$BASE/api/v1/auth" \
+curl -X POST "$BASE/core/api/v1/auth" \
   -H "Content-Type: application/json" \
   -d '{"email":"vecina@demo.pa","password":"Demo1234"}'
 
 # Listar profesionales
-curl "$BASE/api/v1/profesionales"
+curl "$BASE/core/api/v1/profesionales"
 
 # Crear solicitud
-curl -X POST "$BASE/api/v1/solicitudes" \
+curl -X POST "$BASE/core/api/v1/solicitudes" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <TOKEN>" \
   -d '{"profesional_id":1,"descripcion":"Necesito reparar una fuga bajo el lavamanos."}'
@@ -97,21 +84,21 @@ PowerShell:
 
 ```powershell
 $BASE = "http://localhost/Directorio-de-Servicios-Verificados-del-Barrio"
-Invoke-RestMethod -Method Post -Uri "$BASE/api/v1/auth" -ContentType "application/json" -Body '{"email":"vecina@demo.pa","password":"Demo1234"}'
+Invoke-RestMethod -Method Post -Uri "$BASE/core/api/v1/auth" -ContentType "application/json" -Body '{"email":"vecina@demo.pa","password":"Demo1234"}'
 ```
 
 ## Seguridad básica
 
-- No subas `config/config.php`, `.env`, claves privadas, backups de base de datos ni logs.
+- No subas `core/config/config.php`, `.env`, claves privadas, backups de base de datos ni logs.
 
 ## Imágenes y portafolio
 
-- Los profesionales pueden abrir `portafolio.php` y agregar trabajos con imagen.
-- Los vecinos pueden adjuntar una imagen opcional a su reseña en `solicitud_detalle.php`.
+- Los profesionales pueden abrir `app/perfiles/portafolio.php` y agregar trabajos con imagen.
+- Los vecinos pueden adjuntar una imagen opcional a su reseña en `app/solicitudes/solicitud_detalle.php`.
 - Se aceptan JPG, PNG, WebP y GIF de hasta 5 MB. También se permite URL `https://...`.
-- Los archivos se guardan en `uploads/portafolio` y `uploads/resenas`; no se versionan.
-- En producción, da permiso de escritura a `uploads/` (o sirve esas carpetas con permisos adecuados).
-- `resenas` usa `imagen` y `texto_alt`. Para bases existentes aplica `sql/migrations/2026_12_03_add_images.sql`. La tabla `portafolio` ya incluye `imagen` y `texto_alt`.
+- Los archivos se guardan en `storage/uploads/portafolio` y `storage/uploads/resenas`; no se versionan.
+- En producción, da permiso de escritura a `storage/uploads/` (o sirve esas carpetas con permisos adecuados).
+- `resenas` usa `imagen` y `texto_alt`. Para bases existentes aplica `database/migrations/2026_12_03_add_images.sql`. La tabla `portafolio` ya incluye `imagen` y `texto_alt`.
 - Mantén `display_errors=Off` en producción.
 - Cambia `app.debug` a `false`.
 - En producción usa HTTPS; las cookies `secure` se activan si el servidor informa HTTPS o puerto 443.

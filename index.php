@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/core/bootstrap.php';
 Auth::iniciar();
 
 $pdo = Database::get();
@@ -76,7 +76,7 @@ $u = Auth::usuario();
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ServiBarrio · Servicios de confianza en tu comunidad</title>
   <meta name="description" content="Directorio de servicios de barrio en Panamá. Encuentra electricistas, plomeros, clases y más, con niveles de verificación claros.">
-  <link rel="stylesheet" href="<?= u('css/style.css') ?>">
+  <link rel="stylesheet" href="<?= u('resources/css/style.css') ?>">
 </head>
 <body class="home">
 
@@ -85,17 +85,17 @@ $u = Auth::usuario();
   <nav>
     <?php if ($u): ?>
       <?php if ($u['rol'] === 'vecino'): ?>
-        <a href="<?= u('solicitudes/mis-solicitudes.php') ?>">Mis solicitudes</a>
+        <a href="<?= u('app/solicitudes/mis-solicitudes.php') ?>">Mis solicitudes</a>
       <?php elseif ($u['rol'] === 'profesional'): ?>
-        <a href="<?= u('solicitudes/bandeja_solicitudes.php') ?>">Mis solicitudes</a>
+        <a href="<?= u('app/solicitudes/bandeja_solicitudes.php') ?>">Mis solicitudes</a>
       <?php else: ?>
-        <a href="<?= u('admin/index.php') ?>">Panel</a>
+        <a href="<?= u('app/admin/index.php') ?>">Panel</a>
       <?php endif; ?>
-      <a href="<?= u('perfiles/mi-cuenta.php') ?>">Mi cuenta</a>
-      <a href="<?= u('auth/logout.php') ?>">Salir</a>
+      <a href="<?= u('app/perfiles/mi-cuenta.php') ?>">Mi cuenta</a>
+      <a href="<?= u('app/auth/logout.php') ?>">Salir</a>
     <?php else: ?>
-      <a href="<?= u('auth/login.php') ?>">Iniciar sesión</a>
-      <a class="btn pequeno" href="<?= u('auth/registro.php') ?>">Crear cuenta</a>
+      <a href="<?= u('app/auth/login.php') ?>">Iniciar sesión</a>
+      <a class="btn pequeno" href="<?= u('app/auth/registro.php') ?>">Crear cuenta</a>
     <?php endif; ?>
   </nav>
 </header>
@@ -152,7 +152,7 @@ $u = Auth::usuario();
           <?php
             $id     = (int) $p['id'];
             $nivelP = (int) $p['nivel'];
-            $url    = u('perfiles/perfil_publico.php') . '?id=' . $id;
+            $url    = u('app/perfiles/perfil_publico.php') . '?id=' . $id;
             $tieneResenas = (int) $p['resenas'] > 0;
           ?>
           <li class="tarjeta">

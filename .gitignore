@@ -3,8 +3,8 @@ vendor/
 node_modules/
 
 # Configuración local y secretos
-config/config.php
-config/*.local.php
+core/config/config.php
+core/config/*.local.php
 .env
 .env.*
 !.env.example
@@ -17,16 +17,15 @@ config/*.local.php
 logs/
 tmp/
 cache/
-storage/
 *.tmp
 *.bak
 
-# Subidas generadas por la aplicación
-uploads/*
-!uploads/.htaccess
-!uploads/portafolio/
-uploads/portafolio/*
-!uploads/portafolio/59cbfb30d0018e1f58457ccfe0a84ba5.jpg
+# Subidas generadas por la aplicación (storage/cron sí se versiona)
+storage/uploads/*
+!storage/uploads/.htaccess
+!storage/uploads/portafolio/
+storage/uploads/portafolio/*
+!storage/uploads/portafolio/59cbfb30d0018e1f58457ccfe0a84ba5.jpg
 public/uploads/
 
 # Sistemas operativos y editores

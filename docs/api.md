@@ -1,6 +1,6 @@
 # API ServiBarrio v1
 
-Base: `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/api/v1`
+Base: `http://localhost/Directorio-de-Servicios-Verificados-del-Barrio/core/api/v1`
 Formato: JSON (`Content-Type: application/json`)
 Autenticación: `Authorization: Bearer <token>` (token de 12 h obtenido en `/auth`)
 
